@@ -2,6 +2,12 @@
 
 Deep Learning, Milestone 3. A local Flask app that names ten city sounds (UrbanSound8K) from four seconds of audio, on the Apple GPU when there is one (CPU otherwise).
 
+## Run in the browser (GitHub Codespaces)
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/adityavdn/urbansound-sound-lab)
+
+Click the badge, then **Create codespace**. The first start installs everything and downloads the model (a few minutes), then starts the app and opens it. If no tab opens, use the **Ports** panel and open port 5050. Open it in its own browser tab so the microphone works. It runs on the CPU of the codespace.
+
 ## Get the model
 
 Model files are not in git (over GitHub's 100 MB limit). Download the app model (171 MB) once, before the first run:

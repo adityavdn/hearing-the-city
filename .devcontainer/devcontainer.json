@@ -1,0 +1,10 @@
+{
+  "name": "Sound Lab",
+  "image": "mcr.microsoft.com/devcontainers/python:3.13",
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  "postAttachCommand": "python app.py",
+  "forwardPorts": [5050],
+  "portsAttributes": {
+    "5050": { "label": "Sound Lab", "onAutoForward": "openBrowser" }
+  }
+}
