@@ -6,7 +6,7 @@ Deep Learning, Milestone 3. A local Flask app that names ten city sounds (UrbanS
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/adityavdn/urbansound-sound-lab)
 
-Click the badge, then **Create codespace**. The first start installs everything and downloads the model (a few minutes), then starts the app and opens it. If no tab opens, use the **Ports** panel and open port 5050. Open it in its own browser tab so the microphone works. It runs on the CPU of the codespace.
+Click the badge, then **Create codespace**. The first start installs everything and downloads the model (a few minutes), then starts the app and opens it. If no tab opens, use the **Ports** panel and open port 5050. Open it in its own browser tab so the microphone works. It runs on the CPU of the codespace (about 2 s per clip on the default 2-core machine). VS Code may ask whether you trust the folder; the app starts either way.
 
 ## Get the model
 
