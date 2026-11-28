@@ -108,10 +108,11 @@
     const top = d.top[0];
     const label = d.silent ? "quiet" : top.label;
     const unsure = !d.silent && top.p < NOT_SURE;  // below this the bench showed most answers are guesses
-    $("#verdict").textContent = d.silent ? "Too quiet to tell" : unsure ? `Not sure · maybe ${nice(top.label)}` : nice(top.label);
-    $("#conf").textContent = d.silent ? "—" : pct(top.p);
-    $("#latency").textContent = `· ${d.ms} ms on ${d.device === "mps" ? "the Apple GPU" : "CPU"}${d.windows > 1 ? ` · ${d.windows} windows` : ""}`;
-    if (!d.silent) { plate.setMode(top.label); $("#plate-name").textContent = nice(top.label); }
+    const ev = !d.silent && d.everyday;  // snap, clap, typing... heard by the AudioSet model, not one of the ten
+    $("#verdict").textContent = d.silent ? "Too quiet to tell" : ev ? ev.label : unsure ? `Not sure · maybe ${nice(top.label)}` : nice(top.label);
+    $("#conf").textContent = d.silent ? "—" : pct(ev ? ev.p : top.p);
+    $("#latency").textContent = `· ${d.ms} ms on ${d.device === "mps" ? "the Apple GPU" : "CPU"}${d.windows > 1 ? ` · ${d.windows} windows` : ""}${ev ? " · everyday sound, outside the ten city classes" : ""}`;
+    if (!d.silent && !ev) { plate.setMode(top.label); $("#plate-name").textContent = nice(top.label); }
 
     const bars = $("#bars"); bars.replaceChildren();
     d.top.forEach((t) => {

@@ -1,5 +1,5 @@
 {
-  "name": "Sound Lab",
+  "name": "Hearing the City",
   "image": "mcr.microsoft.com/devcontainers/python:3.13",
   "postCreateCommand": "bash .devcontainer/setup.sh",
   "postAttachCommand": "python app.py",

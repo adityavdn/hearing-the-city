@@ -17,6 +17,8 @@ import torch
 import torch.nn as nn
 import torchvision
 
+import everyday
+
 torch.set_num_threads(max(1, (os.cpu_count() or 2) // 2))
 # Apple GPU when there is one: same answers as the CPU, about 3x faster. SOUNDLAB_DEVICE=cpu forces the CPU.
 DEVICE = os.environ.get("SOUNDLAB_DEVICE") or ("mps" if torch.backends.mps.is_available() else "cpu")
@@ -102,6 +104,7 @@ class SoundModel:
                 net = SpecNet(m["arch"], len(self.classes))
             net.load_state_dict({k: v.float() for k, v in m["state_dict"].items()})
             self.members.append((m["name"], kind, net.eval().to(DEVICE)))
+        self.everyday = everyday.load(DEVICE)  # optional second model for snaps, claps, typing, footsteps...
 
     # ---------- features ----------
     def logmel(self, y):
@@ -162,6 +165,7 @@ class SoundModel:
             mel = ast_fbank(first, self.sr16, self.meta["AST_FRAMES"]).numpy().T
         else:
             mel = self.logmel(y22[:win])
+        everyday_hit = self._everyday(y, sr, y16)  # before the clock stops, so the page shows the full time
         return {
             "top": [{"label": self.classes[i], "p": round(float(p[i]), 4)} for i in order],
             "silent": rms_db < MIN_RMS_DB,
@@ -172,7 +176,16 @@ class SoundModel:
             "mel": _shrink(mel),
             "ms": round((time.perf_counter() - t0) * 1000),
             "device": DEVICE,
+            "everyday": everyday_hit,
         }
+
+    def _everyday(self, y, sr, y16):
+        if self.everyday is None:
+            return None
+        if y16 is None:
+            y16 = librosa.resample(y, orig_sr=sr, target_sr=self.sr16) if sr != self.sr16 else y
+        with GPU_LOCK:
+            return self.everyday.listen(y16, ast_fbank)
 
     def card(self):
         """Model facts for the 'About the model' section (only what the bundle really holds)."""

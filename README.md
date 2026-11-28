@@ -1,62 +1,90 @@
-# Sound Lab
+# Hearing the City
 
-Deep Learning, Milestone 3. A local Flask app that names ten city sounds (UrbanSound8K) from four seconds of audio, on the Apple GPU when there is one (CPU otherwise).
+A deep-learning app that listens for four seconds and tells you what it heard: a siren, a dog barking, a jackhammer, a car horn, or one of six other city sounds. A second model picks out everyday noises the city model was never taught, such as finger snaps, claps, typing, footsteps and knocks. It runs live from the microphone, on an uploaded file, or on the built-in sample clips.
 
-## Run in the browser (GitHub Codespaces)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/adityavdn/hearing-the-city)
 
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/adityavdn/urbansound-sound-lab)
+![Sound Lab home page](docs/hero.png)
 
-Click the badge, then **Create codespace**. The first start installs everything and downloads the model (a few minutes), then starts the app and opens it. If no tab opens, use the **Ports** panel and open port 5050. Open it in its own browser tab so the microphone works. It runs on the CPU of the codespace (about 2 s per clip on the default 2-core machine). VS Code may ask whether you trust the folder; the app starts either way.
+## Results
 
-## Get the model
+| | |
+|---|---|
+| Model | Audio Spectrogram Transformer (AST), fine-tuned from AudioSet |
+| Held-out test (UrbanSound8K fold 10, 837 clips) | **90.4% accuracy, macro F1 0.912** |
+| Played through a simulated classroom (speaker, room echo, fan noise) | 62.4% → **82.9%** after room-effect training |
+| Notebook vs app parity | same probabilities to 3 decimal places |
+| Time for one 4 s clip | about 340 ms on a laptop CPU |
+| Everyday sounds (80 ESC-50 clips outside the ten classes) | 41 named correctly; 0 false alarms on 423 city clips |
 
-Model files are not in git (over GitHub's 100 MB limit). Download the app model (171 MB) once, before the first run:
+![Accuracy per test set, clean and through the simulated classroom](docs/bench.png)
+
+## Try it
+
+**In the browser, nothing to install:** click the Codespaces badge above, then **Create codespace**. The first start installs everything and downloads both models (a few minutes), then opens the app. If no tab opens, open port 5050 from the **Ports** panel. Open it in its own browser tab so the microphone works. On the free 2-core machine one clip takes about 2 s.
+
+**On your own computer** (Python 3.13):
 
 ```bash
+git clone https://github.com/adityavdn/hearing-the-city
+cd hearing-the-city
 mkdir -p models
-curl -L -o models/urbansound_m3e.pt https://github.com/adityavdn/urbansound-sound-lab/releases/download/v1.0/urbansound_m3e.pt
-```
-
-## Run
-
-```bash
+curl -L -o models/urbansound_m3e.pt https://github.com/adityavdn/hearing-the-city/releases/download/v1.0/urbansound_m3e.pt
+curl -L -o models/audioset_ast.pt   https://github.com/adityavdn/hearing-the-city/releases/download/v1.1/audioset_ast.pt
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-.venv/bin/python app.py
+.venv/bin/python app.py          # open http://127.0.0.1:5050
 ```
 
-Checks (parity with the notebook, invalid inputs, CPU time for one prediction). Parity uses fold-10 clips from `data/us8k_fold10` when present, otherwise the sample clips:
+The everyday-sound model is optional: without `audioset_ast.pt` the app names the ten city classes only. Port 5000 is taken by AirPlay on macOS, so the app uses 5050; set `PORT` to change it.
+
+## How it works
+
+![System design](docs/architecture.png)
+
+1. The browser records four seconds from the microphone (or takes a file) and sends it to Flask.
+2. The audio is resampled to 16 kHz, cut into 4 s windows and turned into a 128-band Kaldi filterbank.
+3. The fine-tuned AST scores each window three times with small time shifts and averages the answers.
+4. The AudioSet AST listens to the same clip. If it is surer of an everyday noise than of any city sound, the page shows that noise instead.
+5. Answers under 50% are shown as "Not sure", because a softmax always spreads its probability over the ten classes.
+
+![A result: class, confidence, all ten scores and the spectrogram the network read](docs/result.png)
+
+The model was trained in Google Colab: folds 1–8 to train, fold 9 to pick the epoch, fold 10 to test. To make it survive a classroom, 60% of training clips were played through random small-speaker filters, measured room echoes and background noise. The final model averages the weights of two such runs (a "model soup"), so it is as fast as one network. Everything the app needs (class order, sample rate, normalisation constants and weights) lives in one exported file, so the app and the notebook cannot drift apart.
+
+## Tests
 
 ```bash
-SOUNDLAB_DEVICE=cpu .venv/bin/python tests/test_inference.py
+SOUNDLAB_DEVICE=cpu .venv/bin/python tests/test_inference.py   # notebook parity, invalid inputs, CPU time
+SOUNDLAB_DEVICE=cpu .venv/bin/python tests/test_everyday.py    # everyday-sound model
+.venv/bin/python bench.py esc50 --room                         # a whole test set; clips go under data/
 ```
 
-Open http://127.0.0.1:5050 (port 5000 is taken by AirPlay on macOS; set `PORT` to change it).
-
-The app loads `models/urbansound_m3e.pt` (Audio Spectrogram Transformer trained to survive speakers, room echo and noise; fold 10 test: 90.4% accuracy, macro F1 0.912). If missing it falls back to `urbansound_m3c.pt`, `urbansound_m3b.pt` (90.8% / 0.913, clean-trained), `urbansound_m3.pt` (CNN ensemble, 89.3% / 0.902), then `urbansound_resnet18.pt` (Milestone 2). `SOUNDLAB_MODEL=<path>` overrides all of them.
-
-The CNN14 member needs `~/panns_data/class_labels_indices.csv`, which `panns-inference` expects on import.
-
-## Test bench
-
-`/bench` runs whole test sets through the model live (no sound plays) and lists every mistake with a player. `bench.py` is the same from the command line. Results and the classroom demo plan: [CLASSROOM.md](CLASSROOM.md). Test clips go in `data/` (not in git; sources in CLASSROOM.md).
+The `/bench` page streams whole test sets through the app and lists every mistake with a player. Test sets and the classroom demo plan are in [CLASSROOM.md](CLASSROOM.md).
 
 ## What is where
 
-- `app.py`: routes. `GET /`, `GET /api/model` (the model card), `POST /api/classify` (form field `audio`, up to 20 MB, wav/flac/ogg/mp3/aiff).
-- `model.py`: loads the bundle, builds each network, resamples, cuts 4 s windows, averages time-shift TTA and ensemble members.
-- `templates/index.html`, `static/css/app.css`: the page.
-- `static/js/plate.js`: the Chladni plate in the hero. Sand slides toward the still lines of `a·cos(nπx)cos(mπy) − b·cos(mπx)cos(nπy)`; each class has its own (n, m, a, b).
-- `static/js/audio.js`: microphone capture (AudioWorklet, rolling 4 s buffer, WAV encoding).
-- `static/js/app.js`: tabs, classify calls, result rendering, model card, GSAP and Lenis motion.
-- `static/samples/`: one held-out clip per class (fold 9).
+| Path | What it does |
+|---|---|
+| `app.py` | Flask routes: `/`, `POST /api/classify`, `/api/model`, `/bench` |
+| `model.py` | loads the exported model, prepares audio, runs the network |
+| `everyday.py` | the AudioSet model for snaps, claps, typing, footsteps and knocks |
+| `static/js/` | microphone capture, results, and the Chladni-plate sand animation |
+| `tests/`, `bench.py` | parity, invalid-input, timing and whole-folder checks |
+| `report/` | Milestone 3 report: export, design, interface and testing evidence |
 
-## Model
+## Project roadmap
 
-Trained in Colab (`DL_Milestone3_FineTune_v2.ipynb` for the CNNs, `DL_Milestone3b_AST_BEATs_v2.ipynb` for AST and BEATs, `DL_Milestone3c_AST_room.ipynb` and `DL_Milestone3d_AST_room_fresh.ipynb` for the room-trained models; the last cell of 3d averages 3c and 3d into 3e): folds 1–8 train, fold 9 selects (macro F1), fold 10 tests (scored once per model version). Every number on the page is read from the saved bundle.
+This project is built across the Deep Learning Applications module (MSc Data Science, University of Roehampton).
 
-Data: UrbanSound8K, Salamon, Jacoby and Bello, 2014.
+- [x] **Milestone 3: the application and its testing.** Exported model, Flask app, parity and invalid-input tests, CPU timing, unseen inputs. Report in [`report/`](report/).
+- [ ] **Milestone 4:** coming next, in this repository.
 
-Sample clips in `static/samples/` come from UrbanSound8K (CC BY-NC 3.0), non-commercial use only. GSAP and Lenis in `static/vendor/` keep their own licences.
+## Credits and licences
 
-Testing report: `report/Milestone3_App_Testing.docx`.
+- UrbanSound8K: Salamon, Jacoby and Bello (2014), CC BY-NC 3.0. The model and the sample clips are for non-commercial use.
+- AST: Gong, Chung and Glass (2021). AudioSet checkpoint `MIT/ast-finetuned-audioset-10-10-0.4593`, BSD-3-Clause.
+- `static/samples/everyday/`: three ESC-50 clips (CC BY-NC). Test sets: ESC-50 (Piczak, 2015), FSD50K (Fonseca et al., 2022), MS-SNSD (Reddy et al., 2019); room echoes from Traer and McDermott (2016).
+- GSAP and Lenis in `static/vendor/` keep their own licences.
+
+Built by Aditya Vardhan Sivalanka.
