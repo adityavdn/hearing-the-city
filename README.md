@@ -2,6 +2,15 @@
 
 Deep Learning, Milestone 3. A local Flask app that names ten city sounds (UrbanSound8K) from four seconds of audio, on the Apple GPU when there is one (CPU otherwise).
 
+## Get the model
+
+Model files are not in git (over GitHub's 100 MB limit). Download the app model (171 MB) once, before the first run:
+
+```bash
+mkdir -p models
+curl -L -o models/urbansound_m3e.pt https://github.com/adityavdn/urbansound-sound-lab/releases/download/v1.0/urbansound_m3e.pt
+```
+
 ## Run
 
 ```bash
@@ -19,8 +28,6 @@ SOUNDLAB_DEVICE=cpu .venv/bin/python tests/test_inference.py
 Open http://127.0.0.1:5050 (port 5000 is taken by AirPlay on macOS; set `PORT` to change it).
 
 The app loads `models/urbansound_m3e.pt` (Audio Spectrogram Transformer trained to survive speakers, room echo and noise; fold 10 test: 90.4% accuracy, macro F1 0.912). If missing it falls back to `urbansound_m3c.pt`, `urbansound_m3b.pt` (90.8% / 0.913, clean-trained), `urbansound_m3.pt` (CNN ensemble, 89.3% / 0.902), then `urbansound_resnet18.pt` (Milestone 2). `SOUNDLAB_MODEL=<path>` overrides all of them.
-
-Model files are not in git (over GitHub's 100 MB limit). Copy them into `models/` from the Drive folder `DL Milestone 2 - UrbanSound8K/model/m3`.
 
 The CNN14 member needs `~/panns_data/class_labels_indices.csv`, which `panns-inference` expects on import.
 
