@@ -37,7 +37,7 @@ def load_model():
 
 
 MODEL, MODEL_FILE = load_model()
-SAMPLES = sorted(p.stem for p in (ROOT / "static" / "samples").glob("*.wav"))
+SAMPLES = sorted(p.stem for p in (ROOT / "static" / "samples").glob("*.wav") if p.stem in MODEL.classes)  # one chip per class only
 if SAMPLES:  # first call compiles librosa's kernels; do it now so the first visitor waits ~50 ms, not ~1 s
     MODEL.classify((ROOT / "static" / "samples" / f"{SAMPLES[0]}.wav").read_bytes())
 
