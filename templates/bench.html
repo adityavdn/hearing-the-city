@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sound Lab test bench</title>
+  <meta name="description" content="Run whole test sets through the model live and see where it goes wrong.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Doto:ROND,wght@100,800&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+  <header class="nav">
+    <a class="wordmark" href="/">Sound Lab</a>
+    <nav aria-label="Sections"><a href="/">Listen</a><a href="/#model">The model</a></nav>
+  </header>
+
+  <main class="container bench">
+    <div class="listen-head">
+      <h1 class="h2">Test bench</h1>
+      <p class="muted">Runs every clip in a folder through the model, live, without playing a sound. Turn on the classroom effect to hear each clip the way a laptop microphone would: through a small speaker, with room echo and fan noise.</p>
+    </div>
+
+    <form class="bench-controls" id="bench-form">
+      <fieldset class="sets">
+        <legend class="small muted">Test set</legend>
+        {% for key, (title, n) in sets.items() %}
+        <label class="set"><input type="radio" name="set" value="{{ key }}" {{ 'checked' if loop.first }} {{ 'disabled' if not n }}>
+          <span>{{ title }}</span><span class="muted small mono">{{ n }} clips</span></label>
+        {% endfor %}
+      </fieldset>
+      <label class="check"><input type="checkbox" id="room"> Classroom effect (speaker, echo, fan noise)</label>
+      <button class="btn btn-primary" id="run" type="submit">Run test</button>
+    </form>
+
+    <dl class="figures" aria-live="polite">
+      <div><dt id="score-name">Accuracy</dt><dd id="score">—</dd></div>
+      <div><dt>Clips done</dt><dd id="done">0</dd></div>
+      <div><dt>Sure answers (≥ {{ (not_sure * 100)|int }}%)</dt><dd id="sure">—</dd></div>
+      <div><dt>Time per clip</dt><dd id="ms">—</dd></div>
+    </dl>
+
+    <div class="model-grid">
+      <div>
+        <h2 class="h3">By class</h2>
+        <ol class="f1" id="per-class"></ol>
+      </div>
+      <div>
+        <h2 class="h3" id="list-title">Mistakes</h2>
+        <p class="muted small" id="list-note">Each one plays here so you can hear why. Use headphones in class.</p>
+        <ol class="misses" id="misses"></ol>
+      </div>
+    </div>
+  </main>
+
+  <script>window.BENCH = { notSure: {{ not_sure }} };</script>
+  <script src="{{ url_for('static', filename='js/bench.js') }}"></script>
+</body>
+</html>

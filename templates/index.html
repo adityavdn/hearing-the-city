@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sound Lab</title>
+  <meta name="description" content="A neural network that names ten everyday city sounds from four seconds of audio.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%230a0a0a%22/%3E%3Cpath d=%22M3 8h10M8 3v10%22 stroke=%22%23ededed%22 stroke-width=%221.5%22/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Doto:ROND,wght@100,800&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/lenis.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+  <a class="skip" href="#listen">Skip to the listener</a>
+
+  <header class="nav">
+    <a class="wordmark" href="#top">Sound Lab</a>
+    <nav aria-label="Sections">
+      <a href="#listen">Listen</a>
+      <a href="#how">How it works</a>
+      <a href="#model">The model</a>
+      <a href="/bench">Test bench</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <!-- 1. Hero: the plate is the signature. It takes the shape of whatever it hears. -->
+    <section class="hero" aria-labelledby="hero-title">
+      <canvas id="plate" class="plate" aria-hidden="true"></canvas>
+      <div class="hero-copy">
+        <h1 id="hero-title" class="display">See what<br>you hear</h1>
+        <p class="lede">A neural network names ten city sounds from four seconds of audio. The sand shows each one.</p>
+        <div class="actions">
+          <button class="btn btn-primary" id="hero-mic" type="button">Listen with my microphone</button>
+          <a class="btn btn-ghost" href="#listen">Try a sample clip</a>
+        </div>
+        <p class="hint">Move the cursor through the sand, or press <kbd>Enter</kbd> to go in</p>
+      </div>
+      <p class="plate-label" aria-hidden="true"><span id="plate-name">resting</span></p>
+    </section>
+
+    <!-- 2. Listen: the instrument -->
+    <section id="listen" class="listen container" aria-labelledby="listen-title">
+      <div class="listen-head">
+        <h2 id="listen-title" class="h2">Give it a sound</h2>
+        <p class="muted">Use the microphone, drop in a file, or play one of the clips the model never trained on.</p>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="Input">
+        <button role="tab" id="tab-samples" aria-controls="pane-samples" aria-selected="true">Sample clips</button>
+        <button role="tab" id="tab-mic" aria-controls="pane-mic" aria-selected="false" tabindex="-1">Microphone</button>
+        <button role="tab" id="tab-file" aria-controls="pane-file" aria-selected="false" tabindex="-1">Upload a file</button>
+      </div>
+
+      <div class="panes">
+        <div role="tabpanel" id="pane-samples" aria-labelledby="tab-samples" class="pane">
+          <ul class="samples">
+            {% for s in samples %}
+            <li><button class="sample" type="button" data-sample="{{ s }}">
+              <span class="sample-name">{{ s.replace('_', ' ') }}</span>
+              <span class="sample-play" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg></span>
+            </button></li>
+            {% endfor %}
+          </ul>
+        </div>
+
+        <div role="tabpanel" id="pane-mic" aria-labelledby="tab-mic" class="pane" hidden>
+          <div class="mic">
+            <button class="btn btn-primary btn-mic" id="mic-toggle" type="button" aria-pressed="false">Start listening</button>
+            <div class="meter" aria-hidden="true"><span id="mic-meter"></span></div>
+            <p class="muted small" id="mic-status">The page asks for the microphone once. Audio stays on this computer: it goes only to the local Flask server.</p>
+          </div>
+        </div>
+
+        <div role="tabpanel" id="pane-file" aria-labelledby="tab-file" class="pane" hidden>
+          <label class="drop" id="drop">
+            <input type="file" id="file" accept=".wav,.flac,.ogg,.mp3,.aiff,.aif,audio/*">
+            <span class="drop-main">Drop an audio file here, or choose one</span>
+            <span class="muted small">WAV, FLAC, OGG, MP3 or AIFF, up to 20 MB. Long files are read in 4 second windows.</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Result -->
+      <article class="result" id="result" aria-live="polite" aria-busy="false">
+        <div class="result-empty" id="result-empty">
+          <p class="muted">The answer shows here.</p>
+        </div>
+        <div class="result-body" id="result-body" hidden>
+          <div class="result-top">
+            <p class="muted small" id="result-source"></p>
+            <h3 class="verdict" id="verdict"></h3>
+            <p class="confidence"><span id="conf"></span> sure <span class="muted" id="latency"></span></p>
+          </div>
+          <ol class="bars" id="bars"></ol>
+          <figure class="spec">
+            <canvas id="spec" width="344" height="128" aria-label="Spectrogram of the clip"></canvas>
+            <figcaption class="muted small">What the network sees: a filterbank spectrogram, low pitch at the bottom, time left to right.</figcaption>
+          </figure>
+          <ol class="timeline" id="timeline" hidden></ol>
+          <p class="muted small scope">For teaching and demos only. It knows ten city sounds and forces anything else into one of them, so answers under 50% say "Not sure". Not for safety, security or emergency use.</p>
+        </div>
+        <p class="error" id="error" role="alert" hidden></p>
+      </article>
+    </section>
+
+    <!-- 3. How it works -->
+    <section id="how" class="how container" aria-labelledby="how-title">
+      <h2 id="how-title" class="h2">Four seconds, four steps</h2>
+      <ol class="steps">
+        <li class="step"><span class="step-n mono">01</span><h3>Record</h3><p>4 seconds of sound, mixed to mono and resampled to 16,000 samples a second.</p></li>
+        <li class="step"><span class="step-n mono">02</span><h3>Picture it</h3><p>A filterbank spectrogram: 128 pitch bands by 400 time steps, on a log scale.</p></li>
+        <li class="step"><span class="step-n mono">03</span><h3>Look</h3><p>An audio transformer, first trained on 2 million AudioSet clips, then fine-tuned on 7,079 city clips, many of them replayed through simulated speakers, room echoes and noise.</p></li>
+        <li class="step"><span class="step-n mono">04</span><h3>Name it</h3><p>Ten scores that add up to one. The highest is the answer, averaged over three slight time shifts.</p></li>
+      </ol>
+    </section>
+
+    <!-- 4. Model card: every number comes from the saved model file -->
+    <section id="model" class="model container" aria-labelledby="model-title">
+      <h2 id="model-title" class="h2">The model, measured</h2>
+      <p class="muted" id="model-members">Loading…</p>
+      <dl class="figures" id="figures"></dl>
+      <div class="model-grid">
+        <div>
+          <h3 class="h3">How well each sound is recognised</h3>
+          <p class="muted small">F1 score on fold 10, a test fold never used for training or for picking a training round.</p>
+          <ol class="f1" id="f1"></ol>
+        </div>
+        <div>
+          <h3 class="h3">What it confuses</h3>
+          <p class="muted small">Rows are the true sound, columns the guess. The diagonal is right.</p>
+          <div class="cm-wrap"><table class="cm" id="cm"></table></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer container">
+    <p class="wordmark-lg" aria-hidden="true">Sound Lab</p>
+    <div class="footer-cols">
+      <p class="muted small">Data: UrbanSound8K, Salamon, Jacoby and Bello, 2014. 8,732 labelled clips in 10 folds.</p>
+      <p class="muted small">Deep Learning, Milestone 3. Runs entirely on this machine.</p>
+    </div>
+  </footer>
+
+  <script>window.SOUNDLAB = { classes: {{ classes|tojson }} };</script>
+  <script src="{{ url_for('static', filename='vendor/gsap.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='vendor/ScrollTrigger.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='vendor/SplitText.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='vendor/lenis.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/plate.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/audio.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
