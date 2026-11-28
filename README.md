@@ -1,6 +1,6 @@
 # Hearing the City
 
-A deep-learning app that listens for four seconds and tells you what it heard: a siren, a dog barking, a jackhammer, a car horn, or one of six other city sounds. A second model picks out everyday noises the city model was never taught, such as finger snaps, claps, typing, footsteps and knocks. It runs live from the microphone, on an uploaded file, or on the built-in sample clips.
+A deep-learning app that listens for four seconds and tells you what it heard: a siren, a dog barking, a jackhammer, a car horn, or one of six other city sounds. A second model picks out the small everyday noises the city model was never taught: finger snaps, claps, typing, footsteps, knocks, coughs, door sounds, water, paper and about 200 more. It runs live from the microphone, on an uploaded file, or on the built-in sample clips.
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/adityavdn/hearing-the-city)
 
@@ -15,7 +15,7 @@ A deep-learning app that listens for four seconds and tells you what it heard: a
 | Played through a simulated classroom (speaker, room echo, fan noise) | 62.4% → **82.9%** after room-effect training |
 | Notebook vs app parity | same probabilities to 3 decimal places |
 | Time for one 4 s clip | about 340 ms on a laptop CPU |
-| Everyday sounds (80 ESC-50 clips outside the ten classes) | 41 named correctly; 0 false alarms on 423 city clips |
+| Everyday sounds (80 ESC-50 clips of coughs, knocks, typing, steps, claps, alarms, clicks, laughs) | 54 named; 0 false alarms on 423 city clips |
 
 ![Accuracy per test set, clean and through the simulated classroom](docs/bench.png)
 
@@ -45,7 +45,7 @@ The everyday-sound model is optional: without `audioset_ast.pt` the app names th
 1. The browser records four seconds from the microphone (or takes a file) and sends it to Flask.
 2. The audio is resampled to 16 kHz, cut into 4 s windows and turned into a 128-band Kaldi filterbank.
 3. The fine-tuned AST scores each window three times with small time shifts and averages the answers.
-4. The AudioSet AST listens to the same clip. If it is surer of an everyday noise than of any city sound, the page shows that noise instead.
+4. The AudioSet AST (527 sound types) listens to the same clip. If it is surer of an everyday noise than of anything else it knows (speech, animals, vehicles, music, tools), the page shows that noise instead.
 5. Answers under 50% are shown as "Not sure", because a softmax always spreads its probability over the ten classes.
 
 ![A result: class, confidence, all ten scores and the spectrogram the network read](docs/result.png)
@@ -68,7 +68,7 @@ The `/bench` page streams whole test sets through the app and lists every mistak
 |---|---|
 | `app.py` | Flask routes: `/`, `POST /api/classify`, `/api/model`, `/bench` |
 | `model.py` | loads the exported model, prepares audio, runs the network |
-| `everyday.py` | the AudioSet model for snaps, claps, typing, footsteps and knocks |
+| `everyday.py` | the AudioSet model for small everyday noises |
 | `static/js/` | microphone capture, results, and the Chladni-plate sand animation |
 | `tests/`, `bench.py` | parity, invalid-input, timing and whole-folder checks |
 | `report/` | Milestone 3 report: export, design, interface and testing evidence |

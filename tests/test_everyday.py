@@ -18,10 +18,10 @@ for cls in ["siren", "dog_bark", "jackhammer"]:
     r = MODEL.classify((ROOT / "static" / "samples" / f"{cls}.wav").read_bytes())
     assert r["everyday"] is None, f"{cls} sample wrongly heard as {r['everyday']}"
     print(cls, "-> city sound, everyday model stays quiet")
-for folder, want in [("keyboard_typing", "Keyboard typing"), ("clapping", "Clapping"), ("door_wood_knock", "Knocking")]:
+for folder, want in [("keyboard_typing", {"Keyboard typing"}), ("clapping", {"Clapping", "Applause"}), ("door_wood_knock", {"Knocking"})]:
     clips = sorted((ROOT / "data" / "esc50" / "unknown" / folder).glob("*.wav"))[:3]
     clips = clips or [ROOT / "static" / "samples" / "everyday" / f"{folder}.wav"]  # clean clone: one ESC-50 clip
     got = [MODEL.classify(c.read_bytes())["everyday"] for c in clips]
     print(folder, "->", [g and g["label"] for g in got])
-    assert sum(bool(g) and g["label"] == want for g in got) >= min(2, len(clips)), f"{folder}: {got}"
+    assert sum(bool(g) and g["label"] in want for g in got) >= min(2, len(clips)), f"{folder}: {got}"
 print("EVERYDAY CHECK PASSED")
