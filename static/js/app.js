@@ -25,14 +25,8 @@
     }
     document.fonts.ready.then(() => {
       const split = SplitText.create(".display", { type: "lines,words", mask: "lines" });
-      gsap.timeline({ defaults: { ease: EASE } })
-        .from(split.words, { yPercent: 110, duration: 1.1, stagger: 0.06 })
-        .from([".lede", ".actions"], { y: 16, autoAlpha: 0, duration: 0.8, stagger: 0.08 }, "-=0.7");
+      gsap.from(split.words, { yPercent: 110, duration: 1.1, stagger: 0.06, ease: EASE });   // the one entrance on the page
     });
-    gsap.utils.toArray(".step").forEach((el, i) => gsap.from(el, {
-      y: 24, autoAlpha: 0, duration: 0.8, ease: EASE, delay: i * 0.06,
-      scrollTrigger: { trigger: ".steps", start: "top 85%", once: true },
-    }));
   }
 
   /* ---------- Enter on the hero: fly into the plate, land on the listener ---------- */
@@ -47,7 +41,6 @@
     plate.surface();
     if (hasGsap) {
       gsap.set(".hero-copy, .plate-label", { autoAlpha: 1, y: 0 });
-      gsap.from(".listen-head > *, .tabs, .samples li", { y: 28, autoAlpha: 0, duration: 0.8, ease: EASE, stagger: 0.03 });
     }
     $("#tab-samples").focus({ preventScroll: true });
     diving = false;
@@ -110,7 +103,7 @@
     const unsure = !d.silent && top.p < NOT_SURE;  // below this the bench showed most answers are guesses
     const ev = !d.silent && d.everyday;  // snap, clap, typing... heard by the AudioSet model, not one of the ten
     $("#verdict").textContent = d.silent ? "Too quiet to tell" : ev ? ev.label : unsure ? `Not sure · maybe ${nice(top.label)}` : nice(top.label);
-    $("#conf").textContent = d.silent ? "—" : pct(ev ? ev.p : top.p);
+    $("#conf").textContent = d.silent ? "n/a" : pct(ev ? ev.p : top.p);
     $("#latency").textContent = `· ${d.ms} ms on ${d.device === "mps" ? "the Apple GPU" : "CPU"}${d.windows > 1 ? ` · ${d.windows} windows` : ""}${ev ? " · everyday sound, outside the ten city classes" : ""}`;
     if (!d.silent && !ev) { plate.setMode(top.label); $("#plate-name").textContent = nice(top.label); }
 
@@ -127,7 +120,7 @@
     const fills = [...bars.querySelectorAll(".bar-fill")];
     if (hasGsap) {
       gsap.fromTo(fills, { scaleX: 0 }, { scaleX: (i, el) => +el.dataset.p, duration: 0.9, ease: EASE, stagger: 0.035 });
-      if (label !== lastLabel) gsap.from("#verdict", { y: 18, autoAlpha: 0, duration: 0.6, ease: EASE });
+      if (label !== lastLabel) gsap.from("#verdict", { autoAlpha: 0, duration: 0.5, ease: EASE });
     } else fills.forEach((f) => { f.style.transform = `scaleX(${f.dataset.p})`; });
     lastLabel = label;
 

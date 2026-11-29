@@ -1,4 +1,4 @@
-/* Chapters I–V: one fixed room, the wheel / keys / swipes move between chapters.
+/* Chapters I to V: one fixed room, the wheel / keys / swipes move between chapters.
    Also: the loader, the cursor ring, and window.Plate, which app.js talks to
    (it forwards to the three.js world in world.js once that module has loaded). */
 (function () {
@@ -64,16 +64,16 @@
   go(start);
 
   /* ---------- the plate API app.js expects, now driving the sphere ---------- */
-  const statusDot = $("#status-dot"), statusText = $("#status-text");
+  const statusText = $("#status-text");
   let quietTimer = 0;
   window.Plate = {
     makePlate: () => ({
       setMode(name) { pendingMode = name; if (world()) world().setMode(name); },
       setLevel(v) {
         if (world()) world().setLevel(v);
-        if (v > 0.05) {
-          statusDot.classList.add("live"); statusText.textContent = "Sound · listening";
-          clearTimeout(quietTimer); quietTimer = setTimeout(() => { statusDot.classList.remove("live"); statusText.textContent = "Sound · ready"; }, 900);
+        if (v > 0.05) {   // say "Listening" only while sound is actually coming in
+          statusText.textContent = "Listening";
+          clearTimeout(quietTimer); quietTimer = setTimeout(() => { statusText.textContent = ""; }, 900);
         }
       },
       dive() { go(1); return new Promise((r) => setTimeout(r, 650)); },

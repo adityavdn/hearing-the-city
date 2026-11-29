@@ -23,7 +23,6 @@
     <div class="enter">
       <button type="button" id="loader-enter">Enter</button>
       <p class="script">with sound, if you will</p>
-      <p class="kicker">or in silence</p>
     </div>
     <p class="maker kicker">Sound Lab is made by Aditya Vardhan Sivalanka</p>
   </div>
@@ -35,7 +34,7 @@
   <!-- the frame: always on top of the scene -->
   <header class="frame-top">
     <a class="wordmark" href="#top" data-go="0">Sound Lab<small>Hearing the city</small></a>
-    <p class="status kicker"><span class="dot" id="status-dot"></span><span id="status-text">Sound · ready</span></p>
+    <p class="status" id="status-text" aria-live="polite"></p>
   </header>
   <nav class="index" aria-label="Chapters">
     <a href="#top" data-go="0">I<span>Hear</span></a>
@@ -134,10 +133,10 @@
         <h2 id="how-title" class="h2">Four seconds,<br><em>four steps.</em></h2>
       </div>
       <ol class="steps">
-        <li class="step"><span class="step-n">I</span><h3>Record</h3><p>Four seconds of sound, mixed to mono and resampled to 16,000 samples a second.</p></li>
-        <li class="step"><span class="step-n">II</span><h3>Picture it</h3><p>A filterbank spectrogram: 128 pitch bands by 400 time steps, on a log scale.</p></li>
-        <li class="step"><span class="step-n">III</span><h3>Look</h3><p>An audio transformer trained on two million AudioSet clips, then on 7,079 city clips played through simulated speakers, rooms and noise.</p></li>
-        <li class="step"><span class="step-n">IV</span><h3>Name it</h3><p>Ten scores that add up to one, averaged over three small time shifts. A second model catches snaps, claps, typing and other small noises.</p></li>
+        <li class="step"><h3>Record</h3><p>Four seconds of sound, mixed to mono and resampled to 16,000 samples a second.</p></li>
+        <li class="step"><h3>Picture it</h3><p>A filterbank spectrogram: 128 pitch bands by 400 time steps, on a log scale.</p></li>
+        <li class="step"><h3>Look</h3><p>An audio transformer trained on two million AudioSet clips, then on 7,079 city clips played through simulated speakers, rooms and noise.</p></li>
+        <li class="step"><h3>Name it</h3><p>Ten scores that add up to one, averaged over three small time shifts. A second model catches snaps, claps, typing and other small noises.</p></li>
       </ol>
       <p class="ch-caption kicker">Record · picture · look · name</p>
     </section>

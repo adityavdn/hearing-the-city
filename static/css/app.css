@@ -231,7 +231,7 @@ em { font-style: italic; font-weight: 200; color: var(--accent-hover); }
 .tabs [role="tab"] { font-family: var(--font-sans); font-size: 10px; font-weight: 600; letter-spacing: .26em; text-transform: uppercase; }
 .sample { background: transparent; }
 .sample-name { font-family: var(--font-serif); font-size: 1.05rem; }
-.result, .drop { background: color-mix(in srgb, var(--surface) 70%, transparent); backdrop-filter: blur(6px); }
+.result, .drop { background: none; }
 .step-n, .confidence, .bar-val, .cm, .timeline li, .figures dt { font-family: var(--font-sans); letter-spacing: .08em; }
 .step-n { font-size: 10px; font-weight: 600; letter-spacing: .26em; color: var(--gold); }
 .step h3 { font-family: var(--font-serif); font-weight: 300; font-size: 1.6rem; font-style: italic; }
@@ -277,3 +277,15 @@ body { position: relative; isolation: isolate; }
 .index a span { position: absolute; right: calc(100% + 12px); white-space: nowrap; }
 .index a { justify-content: flex-end; min-width: 3.2rem; }
 .plate-label { font-family: var(--font-sans); font-size: 10px; font-weight: 600; letter-spacing: .26em; text-transform: uppercase; }
+
+/* ---------- one serif voice: labels are italic sentence case, not tracked capitals ---------- */
+:root { --font-sans: "Newsreader", Georgia, serif; --font-mono: "Newsreader", Georgia, serif; }
+.kicker, .nav nav a, .tabs [role="tab"], .btn, .step-n, .figures dt, .confidence, .bar-val, .timeline li, .cm, .plate-label {
+  font-family: var(--font-serif); text-transform: none; letter-spacing: 0; font-weight: 300;
+}
+.kicker { font-size: 15px; font-style: italic; color: var(--text-muted); }
+.btn { font-size: 1rem; font-style: italic; }
+.confidence { font-size: 1.05rem; }
+.figures dt { font-size: .95rem; font-style: italic; }
+.cm { font-size: .8rem; font-variant-numeric: tabular-nums; }
+.bar-val, .timeline li { font-variant-numeric: tabular-nums; }
