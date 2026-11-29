@@ -1,5 +1,5 @@
 /* The street. One subject (a sphere of sound on a plinth) standing in a night street, lit by a single
-   cold light from the upper left. Far: a skyline in fog with red beacons. Middle: the buildings and the
+   cold light from the upper left. Far and middle: a real night city (photo panorama). Close: the
    road, with the network's own spectrogram laid down the middle as a strip. Close: lamp posts and dust.
    Page scroll moves the camera along one path, so each section flows into the next. three.js r170 (MIT). */
 import * as THREE from "../vendor/three.module.min.js";
@@ -118,40 +118,28 @@ sphere.scale.setScalar(1.45);
 sphere.position.set(0, 2.25, 0);
 scene.add(sphere);
 
-/* ---------- middle: two walls of buildings with lit windows ---------- */
-const winPos = [], winCol = [];
-function block(x, z, w, h, d) {
-  const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), concrete(Math.random() < 0.5 ? "#1d2125" : "#252a2f"));
-  b.position.set(x, h / 2, z); b.castShadow = b.receiveShadow = true; scene.add(b);
-  const face = x < 0 ? x + w / 2 + 0.03 : x - w / 2 - 0.03;     // windows on the side facing the street
-  for (let wy = 1.6; wy < h - 0.8; wy += 1.4) for (let wz = z - d / 2 + 0.8; wz < z + d / 2 - 0.4; wz += 1.1) {
-    if (Math.random() < 0.72) continue;
-    winPos.push(face, wy, wz);
-    const c = Math.random() < 0.04 ? RED : WHITE, k = rand(0.35, 1);
-    winCol.push(c.r * k, c.g * k, c.b * k);
-  }
-}
-for (const side of [-1, 1]) for (let z = 4; z > -230; z -= rand(8, 13)) {
-  const w = rand(5, 9), d = rand(6.5, 11), h = rand(7, 30);
-  block(side * (8 + w / 2 + rand(0, 1.5)), z - d / 2, w, h, d);
-}
-const winGeo = new THREE.BufferGeometry();
-winGeo.setAttribute("position", new THREE.Float32BufferAttribute(winPos, 3));
-winGeo.setAttribute("color", new THREE.Float32BufferAttribute(winCol, 3));
-scene.add(new THREE.Points(winGeo, new THREE.PointsMaterial({ size: 0.32, vertexColors: true, transparent: true, opacity: 0.85, sizeAttenuation: true })));
-
-/* ---------- far: a skyline in the fog, red beacons on the tallest roofs ---------- */
-const beaconPos = [];
-for (let i = 0; i < 70; i++) {
-  const w = rand(8, 22), h = rand(25, 95), x = rand(-170, 170), z = rand(-260, -330);
-  const t = new THREE.Mesh(new THREE.BoxGeometry(w, h, rand(8, 20)), concrete("#101215"));
-  t.position.set(x, h / 2, z); scene.add(t);
-  if (h > 70) beaconPos.push(x, h + 0.8, z);
-}
-const beaconGeo = new THREE.BufferGeometry();
-beaconGeo.setAttribute("position", new THREE.Float32BufferAttribute(beaconPos, 3));
-const beaconMat = new THREE.PointsMaterial({ color: RED, size: 2.2, transparent: true, opacity: 1, fog: false });
-scene.add(new THREE.Points(beaconGeo, beaconMat));
+/* ---------- middle and far: a real city at night, all round ----------
+   "Shanghai Bund" by Greg Zaal, Poly Haven, CC0. 4096 x 2048 equirectangular photo, graded here to the page's
+   palette: most colour taken out, pulled towards cold white, and darkened so the lit subject stays brightest. */
+const panoTex = new THREE.TextureLoader().load(document.querySelector('meta[name="city-photo"]').content, (t) => { t.needsUpdate = true; });
+panoTex.colorSpace = THREE.SRGBColorSpace;
+panoTex.anisotropy = 8;
+const pano = new THREE.Mesh(new THREE.SphereGeometry(400, 96, 48), new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, fog: false,
+  uniforms: { uMap: { value: panoTex }, uDim: { value: 0.62 } },
+  vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `uniform sampler2D uMap; uniform float uDim; varying vec2 vUv;
+    void main() {
+      vec3 c = texture2D(uMap, vec2(1.0 - vUv.x, vUv.y)).rgb;
+      float g = dot(c, vec3(0.299, 0.587, 0.114));
+      vec3 cold = mix(vec3(g), c, 0.12) * vec3(0.93, 0.97, 1.04);       // nearly black and white, a little cold
+      cold = pow(cold, vec3(1.15)) * uDim;
+      gl_FragColor = vec4(cold, 1.0);
+    }`,
+}));
+pano.rotation.y = Math.PI * 0.5;
+pano.position.y = 22;            // lifts the far shore just above where the road meets the dark
+scene.add(pano);
 
 /* ---------- close: lamp posts along the kerb, dust in the air ---------- */
 const postMat = concrete("#1d2125", 0.6), lampMat = new THREE.MeshBasicMaterial({ color: "#f3f5f7" });
@@ -214,7 +202,6 @@ function frame() {
   sMat.uniforms.uTime.value = t; sMat.uniforms.uAmp.value = amp; sMat.uniforms.uMode.value.set(...mode);
   if (!reduced) {
     dust.position.y = Math.sin(t * 0.1) * 0.4; dust.position.x = Math.sin(t * 0.07) * 0.6;
-    beaconMat.opacity = 0.35 + 0.65 * (Math.sin(t * 2.1) > 0.6 ? 1 : 0.2);
   }
   renderer.render(scene, camera);
   requestAnimationFrame(frame);

@@ -13,6 +13,8 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/lenis.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/world.css') }}">
+  <meta name="city-photo" content="{{ url_for('static', filename='img/city_4k.jpg') }}">
+  <link rel="preload" as="image" href="{{ url_for('static', filename='img/city_4k.jpg') }}">
   <link rel="modulepreload" href="{{ url_for('static', filename='vendor/three.module.min.js') }}">
 </head>
 <body>
