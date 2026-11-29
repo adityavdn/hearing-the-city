@@ -81,7 +81,7 @@ em { font-style: normal; color: inherit; }
 .error { color: var(--danger); font-size: 1.15rem; }
 .result, .samples, .tabs { text-shadow: 0 1px 10px rgba(7,8,10,.9); }
 
-.made { min-height: 130vh; display: grid; align-content: center; }
+.made { min-height: 130vh; display: grid; align-content: center; padding-top: 110px; }
 .made-name { font-size: clamp(3.4rem, 1rem + 8vw, 11rem); }
 .credits { margin-top: 2rem; max-width: 34rem; font-family: var(--font-mono); font-size: 12px; }
 

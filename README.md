@@ -85,7 +85,7 @@ This project is built across the Deep Learning Applications module (MSc Data Sci
 - UrbanSound8K: Salamon, Jacoby and Bello (2014), CC BY-NC 3.0. The model and the sample clips are for non-commercial use.
 - AST: Gong, Chung and Glass (2021). AudioSet checkpoint `MIT/ast-finetuned-audioset-10-10-0.4593`, BSD-3-Clause.
 - `static/samples/everyday/`: three ESC-50 clips (CC BY-NC). Test sets: ESC-50 (Piczak, 2015), FSD50K (Fonseca et al., 2022), MS-SNSD (Reddy et al., 2019); room echoes from Traer and McDermott (2016).
-- Night city panorama `static/img/city_4k.jpg`: "Shanghai Bund" by Greg Zaal, Poly Haven, CC0.
+- Photographs in `static/img/` (resized to 3840 px, graded on screen), via Wikimedia Commons: [Jakarta](https://commons.wikimedia.org/wiki/File:City_activity_Jakarta_(Unsplash).jpg) by Bagus Ghufron (CC0); [Tokyo](https://commons.wikimedia.org/wiki/File:Tokyo_Tower,_Minato_City.jpg) by David Kernan ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)); [Tverskaya Street, Moscow](https://commons.wikimedia.org/wiki/File:Moscow,_Tverskaya_Street,_Night_Moscow,_Moscow_City_Day,_Russia.jpg) by Vyacheslav Argenberg (CC BY 4.0); [Padua](https://commons.wikimedia.org/wiki/File:Deserted_road_Padua_(Unsplash).jpg) by Riccardo Pallaoro (CC0).
 - GSAP and three.js (MIT) in `static/vendor/` keep their own licences.
 
 Built by Aditya Vardhan Sivalanka.

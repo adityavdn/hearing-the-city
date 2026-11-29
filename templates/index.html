@@ -13,8 +13,8 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/lenis.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/world.css') }}">
-  <meta name="city-photo" content="{{ url_for('static', filename='img/city_4k.jpg') }}">
-  <link rel="preload" as="image" href="{{ url_for('static', filename='img/city_4k.jpg') }}">
+  <meta name="photo-base" content="{{ url_for('static', filename='img/') }}">
+  <link rel="preload" as="image" crossorigin href="{{ url_for('static', filename='img/hero_4k.jpg') }}">
   <link rel="modulepreload" href="{{ url_for('static', filename='vendor/three.module.min.js') }}">
 </head>
 <body>
@@ -57,14 +57,14 @@
     <section class="s picture" id="how" aria-labelledby="how-title">
       <h2 id="how-title" class="h2">It listens<br>in pictures.</h2>
       <p class="body-lg">Four seconds become a picture of sound: 128 pitch bands across 400 moments. A transformer that has studied two million clips reads the picture and names it in about a third of a second.</p>
-      <p class="body-lg">The strip running down the street is that picture. Play a sound and it redraws, so you see exactly what the network saw.</p>
+      <p class="body-lg">Further down, that picture is laid on the road itself. Play a sound and it redraws, so you see exactly what the network saw.</p>
     </section>
 
     <!-- close: the sphere, and the instrument -->
     <section class="s listen" id="listen" aria-labelledby="listen-title">
       <div class="listen-head">
         <h2 id="listen-title" class="h2">Give it<br>a sound.</h2>
-        <p class="muted">The sphere in the street takes the shape of whatever it hears.</p>
+        <p class="muted">The sphere takes the shape of whatever it hears, and the road shows what it saw.</p>
       </div>
 
       <div class="tabs" role="tablist" aria-label="Input">
@@ -121,6 +121,7 @@
     <section class="s made" id="made" aria-labelledby="made-title">
       <h2 id="made-title" class="display made-name">Made by<br>Aditya Vardhan<br>Sivalanka</h2>
       <p class="body-lg">The model, the app and this street, built by hand.</p>
+      <p class="muted small credits">Photographs, graded: Jakarta by Bagus Ghufron (CC0). Tokyo by David Kernan (CC BY 4.0). Moscow, Tverskaya Street, by Vyacheslav Argenberg (CC BY 4.0). Padua by Riccardo Pallaoro (CC0). All via Wikimedia Commons.</p>
       <p class="muted small credits">UrbanSound8K: Salamon, Jacoby and Bello, 2014. Audio Spectrogram Transformer: Gong, Chung and Glass, 2021. Runs entirely on this machine.</p>
     </section>
   </main>
