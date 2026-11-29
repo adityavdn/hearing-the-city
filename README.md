@@ -69,7 +69,7 @@ The `/bench` page streams whole test sets through the app and lists every mistak
 | `app.py` | Flask routes: `/`, `POST /api/classify`, `/api/model`, `/bench` |
 | `model.py` | loads the exported model, prepares audio, runs the network |
 | `everyday.py` | the AudioSet model for small everyday noises |
-| `static/js/` | microphone capture, results, the five-chapter room (`chapters.js`) and the three.js sphere scene (`world.js`) |
+| `static/js/` | microphone capture, results, one scroll that drives the camera (`street.js`) and the three.js street (`world.js`) |
 | `tests/`, `bench.py` | parity, invalid-input, timing and whole-folder checks |
 | `report/` | Milestone 3 report: export, design, interface and testing evidence |
 

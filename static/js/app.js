@@ -147,6 +147,7 @@
       img.data[o] = r; img.data[o + 1] = g; img.data[o + 2] = b; img.data[o + 3] = 255;
     }));
     ctx.putImageData(img, 0, 0);
+    if (window.__world && window.__world.setSpec) window.__world.setSpec(cv);   // the same picture is laid on the street
   }
 
   /* ---------- samples ---------- */
@@ -211,7 +212,7 @@
   });
 
   /* ---------- model card ---------- */
-  fetch("/api/model").then((r) => r.json()).then((m) => {
+  if ($("#figures")) fetch("/api/model").then((r) => r.json()).then((m) => {   // skip the model card when the page has none
     $("#model-members").textContent = m.members.length > 1
       ? `An ensemble of ${m.members.length} networks, probabilities averaged: ${m.members.map((x) => x.name).join(", ")}. Loaded from ${m.file.split(/[\\/]/).pop()}.`
       : `One network: ${m.members[0].name}. Loaded from ${m.file.split(/[\\/]/).pop()}.`;
