@@ -43,7 +43,7 @@
     diving = true;
     if (hasGsap) gsap.to(".hero-copy, .plate-label", { autoAlpha: 0, y: -24, duration: 0.5, ease: "power2.in" });
     await plate.dive();
-    if (lenis) lenis.scrollTo(listen, { immediate: true }); else listen.scrollIntoView();
+    if (lenis) lenis.scrollTo(listen, { immediate: true }); else if (!window.CHAPTERS) listen.scrollIntoView();
     plate.surface();
     if (hasGsap) {
       gsap.set(".hero-copy, .plate-label", { autoAlpha: 1, y: 0 });
@@ -243,7 +243,7 @@
         li.querySelector(".bar-fill").style.transform = `scaleX(${v})`;
         return li;
       }));
-    } else $("#f1").textContent = "Per-class scores are saved with the Milestone 3 model.";
+    } else $("#f1").textContent = "Per-class scores are saved with the model file.";
 
     const cm = m.test_cm, t = $("#cm");
     if (cm) {
@@ -265,6 +265,6 @@
         body.append(tr);
       });
       t.replaceChildren(head, body);
-    } else t.closest(".model-grid > div").querySelector(".small").textContent = "The confusion table is saved with the Milestone 3 model.";
+    } else t.closest(".model-grid > div").querySelector(".small").textContent = "The confusion table is saved with the model file.";
   }).catch(() => { $("#model-members").textContent = "Could not load the model card."; });
 })();

@@ -69,7 +69,7 @@ The `/bench` page streams whole test sets through the app and lists every mistak
 | `app.py` | Flask routes: `/`, `POST /api/classify`, `/api/model`, `/bench` |
 | `model.py` | loads the exported model, prepares audio, runs the network |
 | `everyday.py` | the AudioSet model for small everyday noises |
-| `static/js/` | microphone capture, results, and the Chladni-plate sand animation |
+| `static/js/` | microphone capture, results, the five-chapter room (`chapters.js`) and the three.js sphere scene (`world.js`) |
 | `tests/`, `bench.py` | parity, invalid-input, timing and whole-folder checks |
 | `report/` | Milestone 3 report: export, design, interface and testing evidence |
 
@@ -85,6 +85,6 @@ This project is built across the Deep Learning Applications module (MSc Data Sci
 - UrbanSound8K: Salamon, Jacoby and Bello (2014), CC BY-NC 3.0. The model and the sample clips are for non-commercial use.
 - AST: Gong, Chung and Glass (2021). AudioSet checkpoint `MIT/ast-finetuned-audioset-10-10-0.4593`, BSD-3-Clause.
 - `static/samples/everyday/`: three ESC-50 clips (CC BY-NC). Test sets: ESC-50 (Piczak, 2015), FSD50K (Fonseca et al., 2022), MS-SNSD (Reddy et al., 2019); room echoes from Traer and McDermott (2016).
-- GSAP and Lenis in `static/vendor/` keep their own licences.
+- GSAP and three.js (MIT) in `static/vendor/` keep their own licences.
 
 Built by Aditya Vardhan Sivalanka.
