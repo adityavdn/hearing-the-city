@@ -23,7 +23,7 @@ DATA = Path(__file__).parent / "data"
 NOT_SURE = 0.5  # below this top probability the page says "not sure"
 SONG_CUTS = (15, 45, 75, 105)  # seconds into each song where a 4 s piece is taken
 AIRCON_CUTS = (0, 6, 12, 18)
-SETS = {"us8k": "UrbanSound8K fold 10 (held-out test)", "esc50": "ESC-50, shared classes (other dataset)",
+SETS = {"us8k": "UrbanSound8K fold 10 (held-out test)", "own": "your own recordings (data/own/<class>/)", "esc50": "ESC-50, shared classes (other dataset)",
         "songs": "Free songs, 4 s pieces (street music)", "unknown": "Classroom sounds it never learned", "fsd": "FSD50K, eight classes (third dataset)",
         "aircon": "Air conditioner recordings (MS-SNSD)"}
 
@@ -44,6 +44,8 @@ def items(name):
     if name == "songs":
         songs = [p for p in sorted((DATA / "songs").iterdir()) if p.suffix in (".ogg", ".mp3", ".wav", ".flac")]
         return [(p, "street_music", t) for p in songs for t in SONG_CUTS if t + 4 <= sf.info(p).duration]
+    if name == "own":  # your own recordings: data/own/<class>/*.wav (class = one of the ten labels)
+        return [(p, p.parent.name, None) for p in sorted((DATA / "own").glob("*/*")) if p.suffix.lower() in {".wav", ".flac", ".mp3", ".ogg"}]
     raise KeyError(name)
 
 

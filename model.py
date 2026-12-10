@@ -81,7 +81,7 @@ def ast_fbank(wave, sr, frames):
 
 class SoundModel:
     def __init__(self, path):
-        b = torch.load(path, map_location="cpu", weights_only=False)
+        b = torch.load(path, map_location="cpu", weights_only=True)
         if "members" not in b:  # Milestone 2 single-model bundle
             b["members"] = [{"name": b.get("config", "resnet18"), "arch": "resnet18",
                              "input": "logmel22", "state_dict": b["state_dict"]}]

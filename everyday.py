@@ -36,7 +36,7 @@ SHOWN = {"Walk, footsteps": "Footsteps", "Computer keyboard": "Keyboard typing",
 class Everyday:
     def __init__(self, device):
         from transformers import ASTConfig, ASTForAudioClassification
-        b = torch.load(PATH, map_location="cpu", weights_only=False)
+        b = torch.load(PATH, map_location="cpu", weights_only=True)
         self.labels = b["labels"]
         self.net = ASTForAudioClassification(ASTConfig(num_labels=len(self.labels)))
         self.net.load_state_dict({k: v.float() for k, v in b["state_dict"].items()})
