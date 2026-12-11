@@ -49,7 +49,7 @@
     src.connect(tap);  // the tap does not output to speakers, so there is no feedback
 
     const timer = setInterval(() => {
-      if (filled < ring.length / 2) return;                     // wait for at least 2 s of sound
+      if (filled < ring.length / 4) return;                     // first answer after 1 s of sound
       const out = new Float32Array(ring.length);
       out.set(ring.subarray(write)); out.set(ring.subarray(0, write), ring.length - write);  // oldest first
       onWindow && onWindow(encodeWav(out, ctx.sampleRate), rmsDb(out));

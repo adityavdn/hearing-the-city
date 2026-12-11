@@ -64,7 +64,7 @@ def classify():
     if not data:
         return jsonify(error="That file is empty. Choose a recording with sound in it."), 422
     try:
-        return jsonify(MODEL.classify(data))
+        return jsonify(MODEL.classify(data, live=request.form.get("live") == "1"))
     except Exception as e:  # a corrupt or unreadable file should not crash the server
         log.exception("classify failed for %s (%d bytes)", f.filename, len(data))
         return jsonify(error=f"Could not read that file as audio ({type(e).__name__}). It may be damaged; try another WAV, FLAC, OGG or MP3."), 422

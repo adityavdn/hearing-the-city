@@ -73,11 +73,11 @@
 
   /* ---------- classify + render ---------- */
   const resultEl = $("#result");
-  async function classify(blob, filename, source) {
+  async function classify(blob, filename, source, live = false) {
     resultEl.setAttribute("aria-busy", "true");
     $("#error").hidden = true;
     try {
-      const fd = new FormData(); fd.append("audio", blob, filename);
+      const fd = new FormData(); fd.append("audio", blob, filename); if (live) fd.append("live", "1");
       const r = await fetch("/api/classify", { method: "POST", body: fd });
       const data = await r.json();
       if (!r.ok) throw new Error(data.error || `Server said ${r.status}`);
@@ -95,17 +95,21 @@
 
   let lastLabel = "";
   const NOT_SURE = 0.5;  // same threshold as bench.py
+  const LIVE_CHILDREN = 0.8;  // mic only: children_playing below this shows as not sure
   const SPEECH = 0.5;    // AudioSet Speech score above which mic input counts as people talking
   function render(d, source) {
     $("#result-empty").hidden = true; $("#result-body").hidden = false;
     $("#result-source").textContent = source;
     const top = d.top[0];
     const label = d.silent ? "quiet" : top.label;
-    const unsure = !d.silent && top.p < NOT_SURE;  // below this the bench showed most answers are guesses
+    // below NOT_SURE the bench showed most answers are guesses; on the mic, room chatter drifts into children_playing,
+    // so that class needs a stronger score there (the children_playing demo clip scores 0.93)
+    const unsure = !d.silent && top.p < (source.startsWith("Microphone") && top.label === "children_playing" ? LIVE_CHILDREN : NOT_SURE);
     const ev = !d.silent && d.everyday;  // snap, clap, typing... heard by the AudioSet model, not one of the ten
     // UrbanSound8K has no speech class, so a room of people talking scores as children_playing.
     // On live mic input only, voice-dominant audio is shown as talking; uploads, samples and the bench are unchanged.
-    const talk = !d.silent && !ev && source.startsWith("Microphone") && d.speech >= SPEECH;
+    const isMic = source.startsWith("Microphone");
+    const talk = !d.silent && !ev && isMic && d.speech >= SPEECH;
     $("#verdict").textContent = d.silent ? "Too quiet to tell" : ev ? ev.label : talk ? `People talking · maybe ${nice(top.label)}` : unsure ? `Not sure · maybe ${nice(top.label)}` : nice(top.label);
     $("#conf").textContent = d.silent ? "n/a" : pct(ev ? ev.p : talk ? d.speech : top.p);
     $("#latency").textContent = `· ${d.ms} ms on ${d.device === "mps" ? "the Apple GPU" : "CPU"}${d.windows > 1 ? ` · ${d.windows} windows` : ""}${ev ? " · everyday sound, outside the ten city classes" : talk ? " · voices, not one of the ten city classes" : ""}`;
@@ -193,12 +197,13 @@
     try {
       micBtn.disabled = true; status.textContent = "Asking for the microphone…";
       mic = await window.SoundAudio.startMic({
+        everyMs: 500,  // a new answer about twice a second; a request still in flight makes the next one wait
         onLevel: (l) => { plate.setLevel(l); meter.style.transform = `scaleX(${l})`; },
         onWindow: async (blob, db) => {
           if (inFlight) return;
           if (db < QUIET_DB) { status.textContent = "Listening… it is quiet right now."; return; }
           inFlight = true;
-          try { await classify(blob, "mic.wav", "Microphone, last 4 seconds"); status.textContent = "Listening. The answer updates every second."; }
+          try { await classify(blob, "mic.wav", "Microphone, last 4 seconds", true); status.textContent = "Listening. The answer updates about twice a second."; }
           finally { inFlight = false; }
         },
       });
