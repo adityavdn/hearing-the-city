@@ -26,6 +26,7 @@ GPU_LOCK = threading.Lock()  # Flask answers requests in threads; the Apple GPU 
 
 WINDOW_S = 4.0       # the model was trained on 4 s clips
 HOP_S = 2.0          # longer uploads are cut into 4 s windows, 2 s apart
+LONG_S = 30.0        # fast mode: files longer than this use windows 4 s apart
 MIN_RMS_DB = -50.0   # quieter than this counts as silence
 
 
@@ -130,14 +131,29 @@ class SoundModel:
         with GPU_LOCK, torch.inference_mode():
             return torch.softmax(net(x.to(DEVICE)), 1).mean(0).cpu().numpy()
 
+    def probs_batch(self, segs16, shifts, chunk=48):
+        """AST-only bundles: every window x every shift in a few big GPU passes instead of one pass per
+        window. Same maths as probs_window, so the same answers; long uploads run several times faster."""
+        b, n = self.meta, int(self.sr16 * WINDOW_S)
+        f = torch.stack([ast_fbank(np.roll(np.pad(w[:n], (0, max(0, n - len(w)))), s * 186), self.sr16, b["AST_FRAMES"])
+                         for w in segs16 for s in shifts])
+        x = (f - b["AST_MEAN"]) / (b["AST_STD"] * 2)
+        out = []
+        for _, _, net in self.members:
+            with GPU_LOCK, torch.inference_mode():
+                p = torch.cat([torch.softmax(net(x[i:i + chunk].to(DEVICE)), 1).cpu() for i in range(0, len(x), chunk)])
+            out.append(p.numpy().reshape(len(segs16), len(shifts), -1).mean(1))
+        return np.mean(out, 0)
+
     def probs_window(self, y22, y16, shifts=None):
         return np.mean([self._member_probs(k, n, y22, y16, shifts or self.shifts) for _, k, n in self.members], 0)
 
     # ---------- public ----------
-    def classify(self, audio_bytes, top_k=10, live=False):
+    def classify(self, audio_bytes, top_k=10, fast=False):
         """Classify one uploaded/recorded file. Returns a JSON-ready dict.
-        live=True (the mic page) skips the time-shift averaging: about 3x faster, same answer on all
-        90 demo-sound windows checked."""
+        fast=True (every request from the web page) skips the time-shift averaging, about 3x faster
+        (fold-10 accuracy 86.3% vs 87.5% on the 263 local test clips), and steps 4 s between windows on
+        files longer than 30 s. The bench, the tests and the report numbers use the full setting."""
         t0 = time.perf_counter()
         y, sr = sf.read(io.BytesIO(audio_bytes), dtype="float32", always_2d=True)
         y = y.mean(1)
@@ -150,15 +166,16 @@ class SoundModel:
         rms_db = float(20 * np.log10(np.sqrt(np.mean(y ** 2)) + 1e-9))
 
         # Slide 4 s windows over long audio; one window for short audio
-        win, hop = int(WINDOW_S * self.sr), int(HOP_S * self.sr)
+        win, hop = int(WINDOW_S * self.sr), int((WINDOW_S if fast and duration > LONG_S else HOP_S) * self.sr)
         starts = list(range(0, max(1, len(y22) - win + 1), hop)) or [0]
-        timeline, all_p = [], []
-        for s in starts:
-            seg22 = y22[s:s + win]
-            seg16 = y16[int(s / self.sr * self.sr16):int(s / self.sr * self.sr16) + int(WINDOW_S * self.sr16)] if need16 else None
-            p = self.probs_window(seg22, seg16, (0,) if live else None)
-            all_p.append(p)
-            timeline.append({"t": round(s / self.sr, 2), "label": self.classes[int(p.argmax())], "p": round(float(p.max()), 3)})
+        shifts = (0,) if fast else self.shifts
+        seg16 = lambda s: y16[int(s / self.sr * self.sr16):int(s / self.sr * self.sr16) + int(WINDOW_S * self.sr16)]
+        if all(k == "ast" for _, k, _ in self.members):
+            all_p = list(self.probs_batch([seg16(s) for s in starts], shifts))
+        else:
+            all_p = [self.probs_window(y22[s:s + win], seg16(s) if need16 else None, shifts) for s in starts]
+        timeline = [{"t": round(s / self.sr, 2), "label": self.classes[int(p.argmax())], "p": round(float(p.max()), 3)}
+                    for s, p in zip(starts, all_p)]
         p = np.mean(all_p, 0)
         order = p.argsort()[::-1][:top_k]
         if any(k == "ast" for _, k, _ in self.members):  # show the picture the network really reads

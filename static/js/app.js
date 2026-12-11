@@ -73,11 +73,11 @@
 
   /* ---------- classify + render ---------- */
   const resultEl = $("#result");
-  async function classify(blob, filename, source, live = false) {
+  async function classify(blob, filename, source) {
     resultEl.setAttribute("aria-busy", "true");
     $("#error").hidden = true;
     try {
-      const fd = new FormData(); fd.append("audio", blob, filename); if (live) fd.append("live", "1");
+      const fd = new FormData(); fd.append("audio", blob, filename); fd.append("fast", "1");  // quick setting; the bench uses the full one
       const r = await fetch("/api/classify", { method: "POST", body: fd });
       const data = await r.json();
       if (!r.ok) throw new Error(data.error || `Server said ${r.status}`);
@@ -112,7 +112,7 @@
     const talk = !d.silent && !ev && isMic && d.speech >= SPEECH;
     $("#verdict").textContent = d.silent ? "Too quiet to tell" : ev ? ev.label : talk ? `People talking · maybe ${nice(top.label)}` : unsure ? `Not sure · maybe ${nice(top.label)}` : nice(top.label);
     $("#conf").textContent = d.silent ? "n/a" : pct(ev ? ev.p : talk ? d.speech : top.p);
-    $("#latency").textContent = `· ${d.ms} ms on ${d.device === "mps" ? "the Apple GPU" : "CPU"}${d.windows > 1 ? ` · ${d.windows} windows` : ""}${ev ? " · everyday sound, outside the ten city classes" : talk ? " · voices, not one of the ten city classes" : ""}`;
+    $("#latency").textContent = d.precomputed ? "· instant (answer worked out when the app started)" : `· ${d.ms} ms on ${d.device === "mps" ? "the Apple GPU" : "CPU"}${d.windows > 1 ? ` · ${d.windows} windows` : ""}${ev ? " · everyday sound, outside the ten city classes" : talk ? " · voices, not one of the ten city classes" : ""}`;
     if (!d.silent && !ev) {  // the big plate only names a class the model is sure of
       const named = !talk && !unsure;
       plate.setMode(named ? top.label : "idle");
@@ -203,7 +203,7 @@
           if (inFlight) return;
           if (db < QUIET_DB) { status.textContent = "Listening… it is quiet right now."; return; }
           inFlight = true;
-          try { await classify(blob, "mic.wav", "Microphone, last 4 seconds", true); status.textContent = "Listening. The answer updates about twice a second."; }
+          try { await classify(blob, "mic.wav", "Microphone, last 4 seconds"); status.textContent = "Listening. The answer updates about twice a second."; }
           finally { inFlight = false; }
         },
       });

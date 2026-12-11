@@ -2,6 +2,7 @@
 
 Run:  .venv/bin/python app.py   then open http://127.0.0.1:5050
 """
+import hashlib
 import json
 import logging
 import os
@@ -38,8 +39,10 @@ def load_model():
 
 MODEL, MODEL_FILE = load_model()
 SAMPLES = sorted(p.stem for p in (ROOT / "static" / "samples").glob("*.wav") if p.stem in MODEL.classes)  # one chip per class only
-if SAMPLES:  # first call compiles librosa's kernels; do it now so the first visitor waits ~50 ms, not ~1 s
-    MODEL.classify((ROOT / "static" / "samples" / f"{SAMPLES[0]}.wav").read_bytes())
+# The sample chips always send the same bytes, so their answers are worked out once at start-up with the
+# full setting (identical to the bench) and served instantly; this also warms up the model.
+SAMPLE_ANSWERS = {hashlib.sha1(b).hexdigest(): MODEL.classify(b) for b in
+                  ((ROOT / "static" / "samples" / f"{n}.wav").read_bytes() for n in SAMPLES)}
 
 
 @app.get("/")
@@ -64,7 +67,10 @@ def classify():
     if not data:
         return jsonify(error="That file is empty. Choose a recording with sound in it."), 422
     try:
-        return jsonify(MODEL.classify(data, live=request.form.get("live") == "1"))
+        known = SAMPLE_ANSWERS.get(hashlib.sha1(data).hexdigest())
+        if known:
+            return jsonify({**known, "ms": 0, "precomputed": True})
+        return jsonify(MODEL.classify(data, fast=request.form.get("fast") == "1"))
     except Exception as e:  # a corrupt or unreadable file should not crash the server
         log.exception("classify failed for %s (%d bytes)", f.filename, len(data))
         return jsonify(error=f"Could not read that file as audio ({type(e).__name__}). It may be damaged; try another WAV, FLAC, OGG or MP3."), 422
