@@ -29,6 +29,7 @@ EVERYDAY = (_r(16, 26) | _r(38, 63) | {15, 37, 40, 66, 67, 135, 398, 419, 434} |
             | _r(414, 417) | _r(421, 423) | _r(437, 461) | _r(465, 499))
 # generic scene labels (rooms, noise, silence) never win or block anything
 IGNORED = _r(500, 526)
+SPEECH = 0  # AudioSet index of "Speech"
 SHOWN = {"Walk, footsteps": "Footsteps", "Computer keyboard": "Keyboard typing", "Typing": "Keyboard typing",
          "Throat clearing": "Coughing or throat clearing", "Cough": "Coughing", "Knock": "Knocking"}
 
@@ -48,14 +49,20 @@ class Everyday:
     def listen(self, y16, fbank):
         """y16: mono 16 kHz audio. Returns {'label', 'p'}, or None when something else (a city sound,
         speech, an animal, music...) is the stronger answer or nothing is clear."""
+        return self.hear(y16, fbank)[0]
+
+    def hear(self, y16, fbank):
+        """listen() plus the AudioSet 'Speech' score. UrbanSound8K has no speech class, so voices land in
+        children_playing; the page uses this score to say 'People talking' on live mic input."""
         x = (fbank(y16[:16000 * 10], 16000, FRAMES) - MEAN) / (STD * 2)
         with torch.inference_mode():
             s = torch.sigmoid(self.net(input_values=x[None].to(self.device)).logits)[0].cpu().numpy()
         j = int(self.ours[s[self.ours].argmax()])
         name, p = self.labels[j], float(s[j])
+        speech = round(float(s[SPEECH]), 3)
         if p < STRICT.get(name, MIN_P) or p <= float(s[self.rest].max()):
-            return None
-        return {"label": SHOWN.get(name, name.split(",")[0]), "p": round(p, 3)}
+            return None, speech
+        return {"label": SHOWN.get(name, name.split(",")[0]), "p": round(p, 3)}, speech
 
 
 def load(device):

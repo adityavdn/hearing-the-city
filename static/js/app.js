@@ -95,6 +95,7 @@
 
   let lastLabel = "";
   const NOT_SURE = 0.5;  // same threshold as bench.py
+  const SPEECH = 0.5;    // AudioSet Speech score above which mic input counts as people talking
   function render(d, source) {
     $("#result-empty").hidden = true; $("#result-body").hidden = false;
     $("#result-source").textContent = source;
@@ -102,10 +103,17 @@
     const label = d.silent ? "quiet" : top.label;
     const unsure = !d.silent && top.p < NOT_SURE;  // below this the bench showed most answers are guesses
     const ev = !d.silent && d.everyday;  // snap, clap, typing... heard by the AudioSet model, not one of the ten
-    $("#verdict").textContent = d.silent ? "Too quiet to tell" : ev ? ev.label : unsure ? `Not sure · maybe ${nice(top.label)}` : nice(top.label);
-    $("#conf").textContent = d.silent ? "n/a" : pct(ev ? ev.p : top.p);
-    $("#latency").textContent = `· ${d.ms} ms on ${d.device === "mps" ? "the Apple GPU" : "CPU"}${d.windows > 1 ? ` · ${d.windows} windows` : ""}${ev ? " · everyday sound, outside the ten city classes" : ""}`;
-    if (!d.silent && !ev) { plate.setMode(top.label); $("#plate-name").textContent = nice(top.label); }
+    // UrbanSound8K has no speech class, so a room of people talking scores as children_playing.
+    // On live mic input only, voice-dominant audio is shown as talking; uploads, samples and the bench are unchanged.
+    const talk = !d.silent && !ev && source.startsWith("Microphone") && d.speech >= SPEECH;
+    $("#verdict").textContent = d.silent ? "Too quiet to tell" : ev ? ev.label : talk ? `People talking · maybe ${nice(top.label)}` : unsure ? `Not sure · maybe ${nice(top.label)}` : nice(top.label);
+    $("#conf").textContent = d.silent ? "n/a" : pct(ev ? ev.p : talk ? d.speech : top.p);
+    $("#latency").textContent = `· ${d.ms} ms on ${d.device === "mps" ? "the Apple GPU" : "CPU"}${d.windows > 1 ? ` · ${d.windows} windows` : ""}${ev ? " · everyday sound, outside the ten city classes" : talk ? " · voices, not one of the ten city classes" : ""}`;
+    if (!d.silent && !ev) {  // the big plate only names a class the model is sure of
+      const named = !talk && !unsure;
+      plate.setMode(named ? top.label : "idle");
+      $("#plate-name").textContent = named ? nice(top.label) : talk ? "People talking" : "Not sure";
+    }
 
     const bars = $("#bars"); bars.replaceChildren();
     d.top.forEach((t) => {

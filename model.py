@@ -165,7 +165,7 @@ class SoundModel:
             mel = ast_fbank(first, self.sr16, self.meta["AST_FRAMES"]).numpy().T
         else:
             mel = self.logmel(y22[:win])
-        everyday_hit = self._everyday(y, sr, y16)  # before the clock stops, so the page shows the full time
+        everyday_hit, speech = self._everyday(y, sr, y16)  # before the clock stops, so the page shows the full time
         return {
             "top": [{"label": self.classes[i], "p": round(float(p[i]), 4)} for i in order],
             "silent": rms_db < MIN_RMS_DB,
@@ -177,15 +177,16 @@ class SoundModel:
             "ms": round((time.perf_counter() - t0) * 1000),
             "device": DEVICE,
             "everyday": everyday_hit,
+            "speech": speech,  # AudioSet Speech score (None without the everyday model); used only for mic input
         }
 
     def _everyday(self, y, sr, y16):
         if self.everyday is None:
-            return None
+            return None, None
         if y16 is None:
             y16 = librosa.resample(y, orig_sr=sr, target_sr=self.sr16) if sr != self.sr16 else y
         with GPU_LOCK:
-            return self.everyday.listen(y16, ast_fbank)
+            return self.everyday.hear(y16, ast_fbank)
 
     def card(self):
         """Model facts for the 'About the model' section (only what the bundle really holds)."""
