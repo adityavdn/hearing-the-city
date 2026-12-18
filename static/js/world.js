@@ -81,7 +81,7 @@ const city = new THREE.Group();
 room.add(city);
 const lineMat = new THREE.LineBasicMaterial({ color: CREAM, transparent: true, opacity: 0.16, depthWrite: false });
 const ringMat = new THREE.LineBasicMaterial({ color: CREAM, transparent: true, opacity: 0.12, depthWrite: false });
-const R = 2.6, seg = [];
+const R = 2.6, seg = [], boxes = [];   // boxes: [centre y, angle round the drum], one per 24 vertices
 function box(cx, cy, cz, w, h, d, rot) {     // 12 edges of a box, turned to face the centre
   const c = Math.cos(rot), s = Math.sin(rot);
   const pt = (x, y, z) => [cx + x * c - z * s, cy + y, cz + x * s + z * c];
@@ -96,12 +96,29 @@ for (let i = 0; i < cols; i++) {
   for (const ry of rows) {
     if (Math.random() < 0.35) continue;
     const hh = 0.12 + Math.random() * 0.16;
-    box(Math.cos(a) * R, ry + (Math.random() - 0.5) * 0.12, Math.sin(a) * R, 0.045 + Math.random() * 0.04, hh, 0.035, -a + Math.PI / 2);
+    const cy = ry + (Math.random() - 0.5) * 0.12;
+    boxes.push([cy, a]);
+    box(Math.cos(a) * R, cy, Math.sin(a) * R, 0.045 + Math.random() * 0.04, hh, 0.035, -a + Math.PI / 2);
   }
 }
 const cGeo = new THREE.BufferGeometry();
 cGeo.setAttribute("position", new THREE.Float32BufferAttribute(seg, 3));
 city.add(new THREE.LineSegments(cGeo, lineMat));
+const cPos = cGeo.attributes.position, rest = cPos.array.slice();
+let roll = 0, wave = 0, drive = 0;
+function machine(dt) {                        // the windows rise and fall with the sound, and the drum turns faster
+  const want = Math.min(1, Math.max(level, (amp - 0.05) * 2.5));
+  drive += (want - drive) * (1 - Math.exp(-dt * (want > drive ? 8 : 2.5)));
+  if (!reduced) { roll += dt * (0.04 + 0.5 * drive); wave += dt * (0.8 + 3 * drive); }
+  city.rotation.y = roll;
+  const n = Math.round(mode[1]), lift = reduced ? 0.15 : 0.4;   // each sound has its own skyline
+  boxes.forEach(([cy, a], i) => {
+    const s = 1 + drive * lift * Math.sin(a * n - wave + cy * 2);
+    for (let v = i * 72 + 1; v < i * 72 + 72; v += 3) cPos.array[v] = cy + (rest[v] - cy) * s;
+  });
+  cPos.needsUpdate = true;
+  lineMat.opacity *= 1 + 1.6 * drive;       // on top of the chapter fade set in frame()
+}
 for (const [y, r] of [[-1.55, 1.0], [-1.45, 1.05], [1.5, 1.0], [1.75, 0.82], [1.95, 0.6]]) {
   const pts = [];
   for (let k = 0; k <= 160; k++) { const a = (k / 160) * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(a) * R * r, y, Math.sin(a) * R * r)); }
@@ -201,6 +218,7 @@ function frame() {
   plane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(new THREE.Vector3()).negate(), hit);
   if (!ray.ray.intersectPlane(plane, sMat.uniforms.uMouse.value)) sMat.uniforms.uMouse.value.set(99, 99, 99);
 
+  machine(dt);
   sMat.uniforms.uTime.value = t; glowMat.uniforms.uTime.value = t; starMats.forEach((m) => (m.uniforms.uTime.value = t));
   sMat.uniforms.uAmp.value = amp; sMat.uniforms.uMode.value.set(...mode);
   renderer.render(scene, camera);
