@@ -111,9 +111,10 @@ function machine(dt) {                        // the windows rise and fall with 
   drive += (want - drive) * (1 - Math.exp(-dt * (want > drive ? 8 : 2.5)));
   if (!reduced) { roll += dt * (0.04 + 0.5 * drive); wave += dt * (0.8 + 3 * drive); }
   city.rotation.y = roll;
-  const n = Math.round(mode[1]), lift = reduced ? 0.15 : 0.4;   // each sound has its own skyline
+  const n = Math.floor(mode[1]), f = mode[1] - n, lift = reduced ? 0.15 : 0.4;   // each sound has its own skyline
   boxes.forEach(([cy, a], i) => {
-    const s = 1 + drive * lift * Math.sin(a * n - wave + cy * 2);
+    const ph = cy * 2 - wave;   // blend two whole patterns: no steps while the sound changes, no seam
+    const s = 1 + drive * lift * ((1 - f) * Math.sin(a * n + ph) + f * Math.sin(a * (n + 1) + ph));
     for (let v = i * 72 + 1; v < i * 72 + 72; v += 3) cPos.array[v] = cy + (rest[v] - cy) * s;
   });
   cPos.needsUpdate = true;
