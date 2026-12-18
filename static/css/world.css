@@ -133,3 +133,20 @@ body[data-ch="4"] .scroll-cue { opacity: 0; }
 .how .steps { border-top: 0; }
 .step { padding-top: 0; }
 .spec canvas { border: 0; }
+
+/* ---------- projector readability: brighter greys, larger labels, one filled button, bigger answer ---------- */
+:root { --text-muted: #c4bda8; --gold: #c2b595; --line-strong: #8d8570; }
+.wordmark small, .status, .scroll-cue, .ch-caption, .step-n, .figures dt, .hint { font-size: 1rem; }
+.ch-aside .kicker, .index a, .index a span, .tabs [role="tab"], .link-btn, .btn { font-size: 1.125rem; }
+.aside-copy { color: var(--text); font-size: 1.2rem; }
+.step p, .bar { font-size: 1.0625rem; }
+#hero-mic { background: var(--text); color: var(--accent-ink); padding: 10px 20px; }
+#hero-mic::after { display: none; }
+#hero-mic:hover { background: var(--accent-hover); }
+#mic-toggle { background: var(--text); color: var(--accent-ink); border-color: var(--text); }
+#mic-toggle:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.verdict { font-size: clamp(2.75rem, 1.6rem + 4vw, 5rem); font-weight: 300; }
+.confidence { font-size: 1.5rem; }
+.confidence .muted { font-size: 1rem; }
+@media (max-width: 900px) { .ch-caption { font-size: .8rem; } }
+body[data-ch="1"] .scroll-cue { opacity: 0; }  /* sat on top of the sample list and results */
