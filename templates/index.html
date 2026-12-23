@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Sound Lab · Hearing the City</title>
   <meta name="description" content="Hearing the City: a neural network that names city sounds and everyday noises from four seconds of audio.">
-  <meta name="theme-color" content="#070a1f">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%23070a1f%22/%3E%3Cpath d=%22M3 13V8M6.3 13V3M9.6 13V6M13 13V10%22 stroke=%22%23c6ff3d%22 stroke-width=%222%22/%3E%3C/svg%3E">
-  <link rel="preload" href="{{ url_for('static', filename='fonts/big-shoulders-display-900.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <meta name="theme-color" content="#0a0c10">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%230a0c10%22/%3E%3Cpath d=%22M3 13V8M6.3 13V3M9.6 13V6M13 13V10%22 stroke=%22%23e5383b%22 stroke-width=%222%22/%3E%3C/svg%3E">
+  <link rel="preload" href="{{ url_for('static', filename='fonts/EricaOne-Regular.ttf') }}" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/lenis.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
   <script type="importmap">{"imports":{"three":"{{ url_for('static', filename='vendor/three.module.min.js') }}","three/addons/":"{{ url_for('static', filename='vendor/addons/') }}"}}</script>
@@ -32,7 +32,7 @@
           <button class="btn" id="hero-mic" type="button">Listen with my microphone</button>
         </div>
       </div>
-      <p class="hero-note">Every tower is a slice of a spectrogram: pitch runs away from you, time runs across.</p>
+      <p class="hero-note">A night street in 3D. Play a sound and it gives way to that sound's spectrogram.</p>
     </section>
 
     <section class="sounds" id="sounds" aria-labelledby="stop-name">
@@ -40,12 +40,10 @@
         <div class="stop">
           <h2 id="stop-name"></h2>
           <p class="stop-fact" id="stop-fact"></p>
-          <div class="actions">
-            <button class="btn btn-primary" id="stop-play" type="button">Play it and ask the network</button>
-          </div>
+          <div class="picks" id="picks"></div>
           <p class="stop-answer" id="stop-answer" aria-live="polite"></p>
         </div>
-        <ol class="rail" id="rail" aria-label="The ten sounds"></ol>
+        <ol class="rail" id="rail" aria-label="Four scenes"></ol>
       </div>
     </section>
 
@@ -112,7 +110,7 @@
     <section class="how" id="how" aria-labelledby="how-title">
       <div class="pin">
         <h2 id="how-title" class="h2">Four seconds, four steps.</h2>
-        <ol class="steps">
+        <ol class="steps" id="steps">
           <li class="step"><h3>Record</h3><p>Four seconds of sound, mixed to mono and resampled to 16,000 samples a second.</p></li>
           <li class="step"><h3>Picture it</h3><p>A filterbank spectrogram: 128 pitch bands by 400 time steps, on a log scale.</p></li>
           <li class="step"><h3>Look</h3><p>An audio transformer trained on two million AudioSet clips, then on 7,079 city clips played through simulated speakers, rooms and noise.</p></li>
@@ -149,7 +147,7 @@
           <a class="btn btn-primary" href="/bench">Open the test bench</a>
           <a class="btn" href="https://github.com/adityavdn/hearing-the-city" rel="noopener">The code on GitHub</a>
         </div>
-        <p class="muted small">UrbanSound8K, Salamon, Jacoby and Bello, 2014. Audio Spectrogram Transformer, Gong, Chung and Glass, 2021. Runs entirely on this machine.</p>
+        <p class="muted small">UrbanSound8K, Salamon, Jacoby and Bello, 2014. Audio Spectrogram Transformer, Gong, Chung and Glass, 2021. 3D models, sky and road: Poly Haven (CC0). Runs entirely on this machine.</p>
       </div>
     </footer>
   </main>
