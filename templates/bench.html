@@ -5,20 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sound Lab test bench</title>
   <meta name="description" content="Run whole test sets through the model live and see where it goes wrong.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Doto:ROND,wght@100,800&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%23070a1f%22/%3E%3Cpath d=%22M3 13V8M6.3 13V3M9.6 13V6M13 13V10%22 stroke=%22%23c6ff3d%22 stroke-width=%222%22/%3E%3C/svg%3E">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
 </head>
-<body>
+<body class="bench-page">
   <header class="nav">
-    <a class="wordmark" href="/">Sound Lab</a>
-    <nav aria-label="Sections"><a href="/">Listen</a><a href="/#model">The model</a></nav>
+    <a class="wordmark" href="/"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M3 17V10M7.7 17V3M12.4 17V7M17 17v-4" stroke="currentColor" stroke-width="2.6"/></svg>Sound Lab</a>
+    <nav aria-label="Sections"><a href="/">Listen</a><a href="/#model">The model</a><a href="/bench" aria-current="page">Test bench</a></nav>
   </header>
 
   <main class="container bench">
     <div class="listen-head">
-      <h1 class="h2">Test bench</h1>
+      <h1 class="h2 big">Test bench</h1>
       <p class="muted">Runs every clip in a folder through the model, live, without playing a sound. Turn on the classroom effect to hear each clip the way a laptop microphone would: through a small speaker, with room echo and fan noise.</p>
     </div>
 

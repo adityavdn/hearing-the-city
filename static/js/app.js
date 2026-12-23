@@ -20,7 +20,8 @@
       gsap.ticker.add((t) => lenis.raf(t * 1000)); gsap.ticker.lagSmoothing(0);
       document.querySelectorAll('a[href^="#"]').forEach((a) => a.addEventListener("click", (e) => {
         const el = document.querySelector(a.getAttribute("href"));
-        if (el) { e.preventDefault(); lenis.scrollTo(el, { offset: -24 }); }
+        history.replaceState(null, "", a.getAttribute("href"));
+        if (el) { e.preventDefault(); lenis.scrollTo(el, { duration: 1.6 }); }
       }));
     }
     document.fonts.ready.then(() => {
@@ -35,12 +36,12 @@
   async function dive() {
     if (diving) return;
     diving = true;
-    if (hasGsap) gsap.to(".hero-copy, .plate-label", { autoAlpha: 0, y: -24, duration: 0.5, ease: "power2.in" });
+    if (hasGsap) gsap.to(".hero-copy", { autoAlpha: 0, y: -24, duration: 0.5, ease: "power2.in" });
     await plate.dive();
     if (lenis) lenis.scrollTo(listen, { immediate: true }); else if (!window.CHAPTERS) listen.scrollIntoView();
     plate.surface();
     if (hasGsap) {
-      gsap.set(".hero-copy, .plate-label", { autoAlpha: 1, y: 0 });
+      gsap.set(".hero-copy", { autoAlpha: 1, y: 0 });
     }
     $("#tab-samples").focus({ preventScroll: true });
     diving = false;
@@ -116,8 +117,10 @@
     if (!d.silent && !ev) {  // the big plate only names a class the model is sure of
       const named = !talk && !unsure;
       plate.setMode(named ? top.label : "idle");
-      $("#plate-name").textContent = named ? nice(top.label) : talk ? "People talking" : "Not sure";
     }
+
+    window.__world?.hear(d);                      // the city takes the shape of this clip
+    window.SoundStreet?.heard($("#verdict").textContent, $("#conf").textContent);
 
     const bars = $("#bars"); bars.replaceChildren();
     d.top.forEach((t) => {

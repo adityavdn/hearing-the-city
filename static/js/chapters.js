@@ -1,119 +1,91 @@
-/* Chapters I to V: one fixed room, the wheel / keys / swipes move between chapters.
-   Also: the loader, the cursor ring, and window.Plate, which app.js talks to
+/* The page around the city: the street of ten sounds, the ticker, and window.Plate, which app.js talks to
    (it forwards to the three.js world in world.js once that module has loaded). */
 (function () {
   const $ = (s) => document.querySelector(s);
-  const chs = [...document.querySelectorAll(".ch")];
-  const world = () => window.__world;
-  let cur = -1, lock = 0, pendingMode = null;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  function go(i) {
-    i = Math.max(0, Math.min(chs.length - 1, i));
-    if (i === cur) return;
-    cur = i;
-    chs.forEach((c, k) => {
-      c.classList.toggle("is-on", k === i);
-      c.toggleAttribute("inert", k !== i);
-    });
-    document.querySelectorAll(".index a").forEach((a) => a.setAttribute("aria-current", String(+a.dataset.go === i)));
-    document.body.dataset.ch = i;
-    if (world()) world().chapter(i);
-    lock = performance.now() + 1000;
-    history.replaceState(null, "", i ? "#" + chs[i].id : location.pathname);
-  }
-  window.CHAPTERS = { go, get current() { return cur; } };
+  // street order, display colour and one plain fact per sound
+  const STREET = [
+    ["siren", "#ff3d71"], ["drilling", "#ffe14a"], ["dog_bark", "#57f2a0"], ["street_music", "#b46cff"], ["car_horn", "#4be1ff"],
+    ["jackhammer", "#c6ff3d"], ["engine_idling", "#5b7bff"], ["air_conditioner", "#3df5e0"], ["children_playing", "#ff6ad5"], ["gun_shot", "#f4f6ff"],
+  ];
+  const nice = (s) => s.replace(/_/g, " ");
+  const SOUNDS = STREET.filter(([id]) => window.SOUNDLAB.classes.includes(id)).map(([id, colour]) => ({ id, colour }));
+  window.SOUNDLAB.SOUNDS = SOUNDS;
 
-  document.querySelectorAll("[data-go]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); go(+a.dataset.go); }));
-
-  const loaderOpen = () => { const l = $("#loader"); return l && !l.classList.contains("gone"); };
-
-  // wheel: a scrollable panel scrolls first; at its edge the wheel turns the chapter
-  addEventListener("wheel", (e) => {
-    if (loaderOpen()) return;
-    const panel = e.target.closest && e.target.closest(".panel");
-    if (panel && panel.scrollHeight > panel.clientHeight + 2) {
-      const atTop = panel.scrollTop <= 0, atEnd = panel.scrollTop + panel.clientHeight >= panel.scrollHeight - 2;
-      if ((e.deltaY > 0 && !atEnd) || (e.deltaY < 0 && !atTop)) return;
-    }
-    if (performance.now() < lock || Math.abs(e.deltaY) < 6) return;
-    go(cur + (e.deltaY > 0 ? 1 : -1));
-  }, { passive: true });
-
-  addEventListener("keydown", (e) => {
-    if (loaderOpen()) return;
-    const t = e.target, typing = t && (t.closest("input, textarea, select, [role=tab], .panel") !== null);
-    if (typing && !["PageDown", "PageUp"].includes(e.key)) return;
-    if (["ArrowDown", "PageDown"].includes(e.key)) { e.preventDefault(); go(cur + 1); }
-    if (["ArrowUp", "PageUp"].includes(e.key)) { e.preventDefault(); go(cur - 1); }
-  });
-
-  let y0 = null;
-  addEventListener("touchstart", (e) => { y0 = e.touches[0].clientY; }, { passive: true });
-  addEventListener("touchend", (e) => {
-    if (y0 === null || loaderOpen()) return;
-    const dy = y0 - e.changedTouches[0].clientY, panel = e.target.closest && e.target.closest(".panel");
-    y0 = null;
-    if (panel && panel.scrollHeight > panel.clientHeight + 2) {
-      const atTop = panel.scrollTop <= 0, atEnd = panel.scrollTop + panel.clientHeight >= panel.scrollHeight - 2;
-      if ((dy > 0 && !atEnd) || (dy < 0 && !atTop)) return;
-    }
-    if (Math.abs(dy) > 60) go(cur + (dy > 0 ? 1 : -1));
-  }, { passive: true });
-
-  const start = Math.max(0, chs.findIndex((c) => "#" + c.id === location.hash));
-  go(start);
-
-  /* ---------- the plate API app.js expects, now driving the sphere ---------- */
+  /* ---------- the plate API app.js expects ---------- */
   const statusText = $("#status-text");
-  let quietTimer = 0;
+  let quiet = 0;
   window.Plate = {
     makePlate: () => ({
-      setMode(name) { pendingMode = name; if (world()) world().setMode(name); },
+      setMode(name) { window.__world?.setMode(name); },
       setLevel(v) {
-        if (world()) world().setLevel(v);
+        window.__world?.setLevel(v);
         if (v > 0.05) {   // say "Listening" only while sound is actually coming in
           statusText.textContent = "Listening";
-          clearTimeout(quietTimer); quietTimer = setTimeout(() => { statusText.textContent = ""; }, 900);
+          clearTimeout(quiet); quiet = setTimeout(() => { statusText.textContent = ""; }, 900);
         }
       },
-      dive() { go(1); return new Promise((r) => setTimeout(r, 650)); },
+      dive() { document.getElementById("listen").scrollIntoView({ behavior: reduced ? "auto" : "smooth" }); return Promise.resolve(); },
       surface() {},
     }),
   };
-  window.__pendingMode = () => pendingMode;
 
-  /* ---------- loader ---------- */
-  const loader = $("#loader"), count = $("#loader-count"), enterBtn = $("#loader-enter");
-  if (loader) {
-    const t0 = performance.now();
-    const iv = setInterval(() => {
-      const t = performance.now() - t0, done = document.readyState === "complete";
-      count.textContent = Math.round(Math.min(done ? 100 : 92, 100 * (1 - Math.exp(-t / 450))));
-      if (done && t > 1400) { clearInterval(iv); count.textContent = 100; loader.classList.add("ready"); enterBtn.focus({ preventScroll: true }); }
-    }, 30);
-    const close = () => {
-      loader.classList.add("gone");
-      if (world()) world().wake();
-      setTimeout(() => loader.remove(), 1500);
-    };
-    enterBtn.addEventListener("click", close);
-    addEventListener("keydown", (e) => {   // Enter at the door opens it; it must not also reach app.js
-      if (e.key === "Enter" && loaderOpen()) {
-        e.stopImmediatePropagation(); e.preventDefault();
-        if (loader.classList.contains("ready")) close();
-      }
-    }, true);
+  /* ---------- the street of ten ---------- */
+  const section = $("#sounds"), name = $("#stop-name"), fact = $("#stop-fact"), answer = $("#stop-answer"), rail = $("#rail"), play = $("#stop-play");
+  section.style.height = `${SOUNDS.length * 65 + 100}vh`;
+  let cur = -1, asked = null, scores = null;
+  rail.append(...SOUNDS.map((s, i) => {
+    const li = document.createElement("li"), b = document.createElement("button");
+    b.type = "button"; b.textContent = nice(s.id); b.style.setProperty("--c", s.colour);
+    b.addEventListener("click", () => scrollTo({ top: section.offsetTop + (i / (SOUNDS.length - 1)) * (section.offsetHeight - innerHeight), behavior: reduced ? "auto" : "smooth" }));
+    li.append(b); return li;
+  }));
+  function show(i) {
+    const s = SOUNDS[i]; cur = i;
+    name.textContent = nice(s.id);
+    section.style.setProperty("--c", s.colour);
+    fact.textContent = scores ? `F1 ${scores[s.id].toFixed(2)} on the test fold the model never trained on.` : "";
+    answer.textContent = "";
+    play.hidden = !document.querySelector(`.sample[data-sample="${s.id}"]`);
+    [...rail.children].forEach((li, k) => li.firstChild.setAttribute("aria-current", String(k === i)));
+    window.__world?.focus(s.id);
   }
+  const onScroll = () => {
+    const p = Math.min(1, Math.max(0, -section.getBoundingClientRect().top / (section.offsetHeight - innerHeight)));
+    const i = Math.round(p * (SOUNDS.length - 1));
+    if (i !== cur) show(i);
+  };
+  addEventListener("scroll", onScroll, { passive: true });
+  show(0);
+  fetch("/api/model").then((r) => r.json()).then((m) => { scores = m.per_class_f1; if (scores) show(cur); }).catch(() => {});
+  play.addEventListener("click", () => {
+    asked = SOUNDS[cur].id;
+    answer.textContent = "Listening…";
+    document.querySelector(`.sample[data-sample="${asked}"]`).click();   // the same path as the chips in the lab
+  });
+  window.SoundStreet = {
+    heard(verdict, sure) { if (asked === SOUNDS[cur].id) answer.textContent = `The network says ${verdict}, ${sure} sure.`; asked = null; },
+  };
 
-  /* ---------- cursor ring ---------- */
-  const ring = $(".cursor");
-  if (ring && matchMedia("(hover: hover) and (pointer: fine)").matches) {
-    let x = innerWidth / 2, y = innerHeight / 2, tx = x, ty = y;
-    addEventListener("pointermove", (e) => { tx = e.clientX; ty = e.clientY; ring.classList.add("on"); }, { passive: true });
-    addEventListener("pointerdown", () => ring.classList.add("down"));
-    addEventListener("pointerup", () => ring.classList.remove("down"));
-    document.addEventListener("pointerover", (e) => ring.classList.toggle("hot", !!e.target.closest("a, button, label, [role=tab]")));
-    const loop = () => { x += (tx - x) * 0.2; y += (ty - y) * 0.2; ring.style.transform = `translate3d(${x}px, ${y}px, 0)`; requestAnimationFrame(loop); };
-    loop();
-  }
+  /* ---------- ticker: two lines of sound names that slide as you scroll ---------- */
+  const [a, b] = document.querySelectorAll(".ticker p");
+  a.textContent = SOUNDS.map((s) => nice(s.id)).join("  /  ");
+  b.textContent = [...SOUNDS].reverse().map((s) => nice(s.id)).join("  /  ");
+  const slide = () => {
+    const d = (innerHeight - a.parentElement.getBoundingClientRect().top) * 0.45;
+    if (!reduced) { a.style.transform = `translateX(${-d}px)`; b.style.transform = `translateX(${d - b.scrollWidth * 0.6}px)`; }
+  };
+  addEventListener("scroll", slide, { passive: true }); slide();
+
+  /* ---------- how it works: light the step the city is showing ---------- */
+  const how = $("#how"), steps = [...document.querySelectorAll(".step")];
+  const step = () => {
+    const r = how.getBoundingClientRect(), i = Math.round(Math.min(1, Math.max(0, -r.top / (r.height - innerHeight))) * 3);
+    steps.forEach((s, k) => s.classList.toggle("is-on", k === i));
+  };
+  addEventListener("scroll", step, { passive: true }); step();
+
+  // no WebGL (or the module failed): the page still reads and the lab still works
+  setTimeout(() => { if (!document.documentElement.classList.contains("lit")) document.documentElement.classList.add("no-webgl"); }, 5000);
 })();
