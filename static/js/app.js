@@ -13,9 +13,9 @@
 
   /* ---------- smooth scroll + reveals ---------- */
   if (hasGsap) {
-    gsap.registerPlugin(ScrollTrigger, SplitText);
+    gsap.registerPlugin(ScrollTrigger);
     if (window.Lenis) {
-      lenis = new Lenis({ lerp: 0.12 });
+      lenis = new Lenis({ lerp: 0.11 });
       lenis.on("scroll", ScrollTrigger.update);
       gsap.ticker.add((t) => lenis.raf(t * 1000)); gsap.ticker.lagSmoothing(0);
       document.querySelectorAll('a[href^="#"]').forEach((a) => a.addEventListener("click", (e) => {
@@ -24,10 +24,7 @@
         if (el) { e.preventDefault(); lenis.scrollTo(el, { duration: 1.6 }); }
       }));
     }
-    document.fonts.ready.then(() => {
-      const split = SplitText.create(".display", { type: "lines,words", mask: "lines" });
-      gsap.from(split.words, { yPercent: 110, duration: 1.1, stagger: 0.06, ease: EASE });   // the one entrance on the page
-    });
+    document.fonts.ready.then(() => ScrollTrigger.refresh());
   }
 
   /* ---------- Enter on the hero: fly into the plate, land on the listener ---------- */
@@ -119,7 +116,10 @@
       plate.setMode(named ? top.label : "idle");
     }
 
-    window.__world?.hear(d);                      // the city takes the shape of this clip
+    // the painting of what it heard, only when the network is sure enough to name it
+    const art = $("#result-art"), named = !d.silent && !ev && !talk && !unsure;
+    art.hidden = !named;
+    if (named && art.dataset.id !== top.label) { art.dataset.id = top.label; art.src = `/static/art/${top.label}.webp`; }
     window.SoundStreet?.heard($("#verdict").textContent, $("#conf").textContent);
 
     const bars = $("#bars"); bars.replaceChildren();
@@ -139,9 +139,10 @@
     } else fills.forEach((f) => { f.style.transform = `scaleX(${f.dataset.p})`; });
     lastLabel = label;
 
-    paintSpec(d.mel);
+    paintSpec(d.mel, $("#spec"));
     const tl = $("#timeline"); tl.replaceChildren(); tl.hidden = !d.timeline.length;
     d.timeline.forEach((w) => { const li = document.createElement("li"); li.textContent = `${w.t}s ${nice(w.label)} ${pct(w.p)}`; tl.append(li); });
+    window.ScrollTrigger?.refresh();   // the result changes the page height
   }
 
   // Spectrogram colours run from the page background through amber to sand (read from CSS tokens)
@@ -153,8 +154,8 @@
     const t = v < 0.6 ? v / 0.6 : (v - 0.6) / 0.4;
     return a.map((x, i) => Math.round(x + (b[i] - x) * t));
   }
-  function paintSpec(mel) {
-    const cv = $("#spec"), rows = mel.length, cols = mel[0].length;
+  function paintSpec(mel, cv) {
+    const rows = mel.length, cols = mel[0].length;
     cv.width = cols; cv.height = rows;
     const ctx = cv.getContext("2d"), img = ctx.createImageData(cols, rows);
     mel.forEach((row, y) => row.forEach((v, x) => {
@@ -163,6 +164,8 @@
     }));
     ctx.putImageData(img, 0, 0);
   }
+
+  window.paintSpec = paintSpec;   // the worked example in chapters.js draws with the same colours
 
   /* ---------- samples ---------- */
   document.querySelectorAll(".sample").forEach((btn) => btn.addEventListener("click", async () => {
