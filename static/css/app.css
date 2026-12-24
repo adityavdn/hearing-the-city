@@ -42,7 +42,7 @@ img { max-width: 100%; }
 
 /* ---------- nav and buttons ---------- */
 .nav { position: fixed; inset: 0 0 auto; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem var(--edge) 2.2rem;
-  background: linear-gradient(#eadcbd 45%, #eadcbdd9 65%, transparent); }
+  background: linear-gradient(#dfd1b4 45%, #dfd1b4d9 65%, transparent); }
 .wordmark { font: 1.6rem/1 var(--display); text-decoration: none; }
 .nav nav { display: flex; gap: clamp(1rem, 2.4vw, 2rem); }
 .nav nav a { text-decoration: none; font-size: .95rem; padding: .5rem 0; white-space: nowrap; border-bottom: 1px solid transparent; }
@@ -59,14 +59,14 @@ img { max-width: 100%; }
 .hero h1 { position: absolute; z-index: 2; inset: 13svh 0 auto; text-align: center; font-size: clamp(3.8rem, 19vw, 19rem); line-height: .86; letter-spacing: -.035em; white-space: nowrap; }
 .hero h1 span { display: block; }
 .hero h1 .small-word { font-size: .24em; letter-spacing: -.01em; margin-bottom: .25em; }
-.city { position: absolute; z-index: 1; left: -4%; bottom: -17svh; width: 108%; max-width: none; height: auto; }
+.city { position: absolute; z-index: 1; left: -14%; bottom: -14svh; width: 130%; max-width: none; height: auto; }
 .hand { position: absolute; z-index: 3; right: -12vw; top: 44svh; width: 66vw; max-width: none; filter: drop-shadow(0 26px 22px #3c230a47); }
 .hero-copy { position: absolute; z-index: 4; left: var(--edge); bottom: 3.5svh; max-width: 27rem; padding: 1.3rem 1.5rem; background: #ece0c6ed; border: 1px solid var(--line); }
 .hero-copy p { margin-bottom: 1rem; color: var(--text-muted); }
 .hero h1, .city, .hand { will-change: transform; }
 
 /* ---------- ten sounds ---------- */
-.gallery { display: flex; flex-direction: column; justify-content: center; gap: 2rem; padding: 7rem var(--edge) 3rem; overflow: hidden; }
+.gallery { display: flex; flex-direction: column; justify-content: center; gap: 2rem; padding: 7rem var(--edge) 3rem; overflow: clip; }
 .stop-answer { margin-top: .8rem; min-height: 1.6em; font-size: 1.15rem; font-weight: 700; color: var(--accent); }
 .plates { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 14px; }
 .pick { position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; padding: 1rem; text-align: left; cursor: pointer; background: #f2e8cf99; border: 1px solid var(--line); transition: background-color .3s; }
@@ -188,7 +188,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
   .nav nav a:not([href="#listen"]):not([href="/bench"]):not([href="/"]) { display: none; }
   .hero h1 { top: 15svh; }
   .hand { width: 132vw; right: -30vw; top: 40svh; }
-  .city { width: 210%; left: -80%; bottom: 9svh; }
+  .city { width: 390%; left: -215%; bottom: 4svh; }
   .hero-copy { right: var(--edge); max-width: none; }
   .wrap { padding-top: 5rem; }
   .gallery { padding-top: 5rem; }

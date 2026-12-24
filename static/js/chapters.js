@@ -68,10 +68,21 @@
       }));
       $("#how-word").textContent = nice(d.top[0].label);
       window.paintSpec?.(d.mel, $("#how-spec"));
+      if (motion) playStory();
     } catch { /* the four captions still explain the steps */ }
   }, { rootMargin: "300px" }).observe($("#how"));
 
   if (!motion) return;
+
+  /* the worked example, played once: dog, then spectrogram, then scores, then the word */
+  function playStory() {
+    gsap.timeline({ defaults: { ease: "expo.out", duration: 0.9 }, scrollTrigger: { trigger: "#steps", start: "top 72%", once: true } })
+      .from("#steps .fig img", { opacity: 0, scale: 0.75, y: 30 })
+      .from("#how-spec", { scaleX: 0, transformOrigin: "left", duration: 1.1, ease: "power2.inOut" }, 0.5)
+      .from("#how-bars .bar-fill", { scaleX: 0, stagger: 0.1 }, 1.4)
+      .from("#how-word", { opacity: 0, scale: 1.8, duration: 1.1 }, 2.1);
+  }
+  document.querySelectorAll(".h2").forEach((h) => gsap.from(h, { y: 40, opacity: 0, duration: 1, ease: "expo.out", scrollTrigger: { trigger: h, start: "top 88%", once: true } }));
 
   /* ---------- hero: one entrance, then one scroll story ---------- */
   gsap.timeline({ defaults: { ease: "expo.out", duration: 1.6 } })

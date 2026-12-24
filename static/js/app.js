@@ -21,7 +21,8 @@
       document.querySelectorAll('a[href^="#"]').forEach((a) => a.addEventListener("click", (e) => {
         const el = document.querySelector(a.getAttribute("href"));
         history.replaceState(null, "", a.getAttribute("href"));
-        if (el) { e.preventDefault(); lenis.scrollTo(el, { duration: 1.6 }); }
+        // a pinned section ends at the bottom of its spacer: aim for the spacer, which stays where the section began
+        if (el) { e.preventDefault(); lenis.scrollTo(el.closest(".pin-spacer") || el, { duration: 1.6 }); }
       }));
     }
     document.fonts.ready.then(() => ScrollTrigger.refresh());
@@ -33,13 +34,7 @@
   async function dive() {
     if (diving) return;
     diving = true;
-    if (hasGsap) gsap.to(".hero-copy", { autoAlpha: 0, y: -24, duration: 0.5, ease: "power2.in" });
-    await plate.dive();
-    if (lenis) lenis.scrollTo(listen, { immediate: true }); else if (!window.CHAPTERS) listen.scrollIntoView();
-    plate.surface();
-    if (hasGsap) {
-      gsap.set(".hero-copy", { autoAlpha: 1, y: 0 });
-    }
+    if (lenis) lenis.scrollTo(listen, { duration: 1.6 }); else listen.scrollIntoView();
     $("#tab-samples").focus({ preventScroll: true });
     diving = false;
   }
@@ -142,7 +137,6 @@
     paintSpec(d.mel, $("#spec"));
     const tl = $("#timeline"); tl.replaceChildren(); tl.hidden = !d.timeline.length;
     d.timeline.forEach((w) => { const li = document.createElement("li"); li.textContent = `${w.t}s ${nice(w.label)} ${pct(w.p)}`; tl.append(li); });
-    window.ScrollTrigger?.refresh();   // the result changes the page height
   }
 
   // Spectrogram colours run from the page background through amber to sand (read from CSS tokens)

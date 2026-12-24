@@ -119,7 +119,7 @@ Audio is processed in memory for one request and never written to disk or sent a
 - Test sets: ESC-50 (Piczak, 2015, CC BY-NC), FSD50K (Fonseca et al., 2022), MS-SNSD (Reddy et al., 2019, MIT); room echoes from Traer and McDermott (2016).
 - PANNs CNN14 (Kong et al., 2020) and torchvision ResNets were used in the comparison notebooks.
 - GSAP and Lenis in `static/vendor/` keep their own licences.
-- AI tools: Claude (Anthropic) helped write and debug code and draft text. Every result was re-run and checked by the author; the report's appendix lists each use.
+- AI tools: Claude (Anthropic) helped write and debug code and draft text; the web page's paintings and engraving are AI-generated (GPT Image, through vidIQ). Every result was re-run and checked by the author; the report's appendix lists each use.
 
 ## Roadmap
 
