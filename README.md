@@ -85,7 +85,7 @@ Same folds, macro F1 on fold 10 (test, n = 837):
 | `bench.py` | scores a whole folder of clips, clean or through the simulated classroom |
 | `tools/` | export of the settings files and the threshold sweep |
 | `static/`, `templates/` | the web page |
-| `report/` | Milestone 3 report |
+| `report/` | Milestone 3 report, and `Hearing_the_City_Explained.pdf`: the whole project in simple English |
 
 Weights (171 MB) are a [GitHub release](https://github.com/adityavdn/hearing-the-city/releases), not committed. Datasets are not committed; the notebooks download them.
 
