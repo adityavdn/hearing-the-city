@@ -8,7 +8,12 @@ Individual project for CMP020L016 Deep Learning Applications (MSc Data Science, 
 
 ![Sound Lab home page](docs/hero.png)
 
-Video (11 min): https://youtu.be/J5nj4Irj52M
+## Links
+
+- Video (11 min): https://youtu.be/J5nj4Irj52M
+- Report (IEEE, PDF): [report/Milestone4_IEEE_Report_A00091352.pdf](report/Milestone4_IEEE_Report_A00091352.pdf)
+- Training notebook (Colab): https://colab.research.google.com/drive/1OdkMhcR9zKcb1gcurXVWNpiTAffW-fMy
+- All notebooks: [notebook/](notebook/)
 
 ## Quick start
 
