@@ -14,6 +14,11 @@ Individual project for CMP020L016 Deep Learning Applications (MSc Data Science, 
 - Report (IEEE, PDF): [report/Milestone4_IEEE_Report_A00091352.pdf](report/Milestone4_IEEE_Report_A00091352.pdf)
 - Training notebook (Colab): https://colab.research.google.com/drive/1OdkMhcR9zKcb1gcurXVWNpiTAffW-fMy
 - All notebooks: [notebook/](notebook/)
+- Submission (report and links): [submission/](submission/)
+- Report source (LaTeX, figures): [report/source/](report/source/)
+- Simple explainer: [report/Hearing_the_City_Explained.pdf](report/Hearing_the_City_Explained.pdf)
+- Milestone 1 slides: [milestone1/](milestone1/) · Milestone 2 walkthroughs: [milestone2/](milestone2/) · Milestone 3 testing report: [report/Milestone3_App_Testing.pdf](report/Milestone3_App_Testing.pdf)
+- Video script, captions, thumbnail and demo clips: [video/](video/) · full video file: [release m4-video](https://github.com/adityavdn/hearing-the-city/releases/tag/m4-video)
 
 ## Quick start
 
@@ -122,6 +127,7 @@ Audio is processed in memory for one request and never written to disk or sent a
 ## Credits
 
 - UrbanSound8K: Salamon, Jacoby and Bello (2014), CC BY-NC 3.0. The model and the sample clips are for non-commercial use.
+- Demo clips in `video/demo_clips/`: clips 1 and 3 from ESC-50 (Piczak, 2015), CC BY-NC; clip 2 from UrbanSound8K.
 - AST: Gong, Chung and Glass (2021); AudioSet checkpoint `MIT/ast-finetuned-audioset-10-10-0.4593`, BSD-3-Clause, loaded through Hugging Face `transformers`.
 - Test sets: ESC-50 (Piczak, 2015, CC BY-NC), FSD50K (Fonseca et al., 2022), MS-SNSD (Reddy et al., 2019, MIT); room echoes from Traer and McDermott (2016).
 - PANNs CNN14 (Kong et al., 2020) and torchvision ResNets were used in the comparison notebooks.

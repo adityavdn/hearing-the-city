@@ -1,0 +1,348 @@
+\documentclass[conference,a4paper]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{array}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+\graphicspath{{fig/}}
+\emergencystretch=1.5em
+
+% ---- links shown on page 1 ----
+\newcommand{\REPO}{\url{https://github.com/adityavdn/hearing-the-city}}
+\newcommand{\COLAB}{\url{https://colab.research.google.com/drive/1OdkMhcR9zKcb1gcurXVWNpiTAffW-fMy}}
+\newcommand{\VIDEO}{\url{https://youtu.be/J5nj4Irj52M}}
+
+\begin{document}
+
+\title{Hearing the City: Fine-Tuning an Audio\\Spectrogram Transformer for Urban Sounds\\and Serving It on a Laptop CPU}
+
+\author{\IEEEauthorblockN{Aditya Vardhan Sivalanka}
+\IEEEauthorblockA{MSc Data Science, University of Roehampton, London, UK\\
+Student ID A00091352 \quad CMP020L016 Deep Learning Applications}\\[3pt]
+\small Code: \REPO\\
+\small Training notebook (Colab): \COLAB\\
+\small All notebooks: \url{https://github.com/adityavdn/hearing-the-city/tree/main/notebook}\\
+\small Video: \VIDEO}
+
+\maketitle
+
+\begin{abstract}
+Acoustic monitoring of city noise needs a classifier that names everyday urban sounds from a short recording and keeps working when the sound comes through a cheap microphone in a real room. This project fine-tunes an Audio Spectrogram Transformer (AST), pretrained on AudioSet, on the ten classes of UrbanSound8K using the official folds (folds 1--8 train, fold 9 selects, fold 10 tests). Simulated speaker, echo and noise effects are added in training, and two fine-tuned runs are averaged into one network (a model soup). On the 837 clips of test fold 10 the final model reaches 90.4\% accuracy and a macro-F1 of 0.912, against 0.748 for an MFCC and random-forest baseline and 0.884 for a fine-tuned ResNet18. Through a simulated classroom, accuracy on 263 fold-10 clips is 82.9\%, compared with 62.4\% for the clean-trained AST. The model is served by a local Flask application that runs offline on a laptop CPU in a median of 336\,ms per four-second clip, reproduces the notebook's probabilities to three decimal places, refuses invalid files with a message, and answers ``Not sure'' below a confidence of 0.5. An operating-point analysis shows that this threshold refuses 52.5\% of 80 sounds from outside the ten classes while keeping 91.6\% of in-class clips. A second, off-the-shelf AudioSet AST names small everyday noises that the ten classes do not cover, and the browser interface reads the model results it shows from the exported file.
+\end{abstract}
+
+\begin{IEEEkeywords}
+environmental sound classification, audio spectrogram transformer, transfer learning, UrbanSound8K, domain shift, open-set recognition
+\end{IEEEkeywords}
+
+%=====================================================================
+\section{Introduction}
+Noise is a public-health problem in cities, and councils and researchers map it with microphones. A sound-level meter reports how loud a street is but not what makes the noise; deciding whether a complaint is about drilling, idling engines or street music still needs a person to listen. A classifier that names the source from a short clip would let a noise-mapping project, a teaching demonstration or a smart-city sensor summarise hours of audio. The trouble is that urban sounds overlap in time and in frequency, recordings differ in microphone and distance, and a benchmark score says little about a phone held up in a classroom.
+
+The problem studied is supervised multi-class classification: given a clip of up to four seconds, return one of ten UrbanSound8K classes~\cite{salamon2014dataset} with a confidence. Supervised learning fits because every clip has a human label and the user needs a named class. Unsupervised clustering would return groups without names, and semi-supervised learning helps most when labels are scarce, which is not the case with 8,732 labelled clips. The aims were (i) to beat simple and classical baselines on the official test fold with an honest protocol, (ii) to compare training from scratch, frozen and fine-tuned transfer learning, (iii) to measure what happens on data from other datasets and through a simulated room, and (iv) to deliver a CPU web application whose answers match the notebook.
+
+The contributions are:
+\begin{itemize}
+\item a controlled comparison of sixteen models and configurations on validation fold 9, from a majority-class rule to WaveNet, CNN14, ResNet18, AST and BEATs (Tables~\ref{tab:m2} and~\ref{tab:m3});
+\item room-effect training and a weight-averaged AST that keeps clean accuracy and recovers 20.5 points of accuracy in a simulated classroom (Table~\ref{tab:shift});
+\item an operating-point analysis for the ``Not sure'' threshold on in-class and out-of-class sounds (Fig.~\ref{fig:openset});
+\item a Flask application with a verified training--serving parity check, invalid-input handling and CPU timing (Section~\ref{sec:app});
+\item a second model for everyday noises, explicit rules that turn scores into words for live microphone input, a test bench that runs whole test sets through the served model, and a browser interface whose numbers all come from the model file (Section~\ref{sec:app}).
+\end{itemize}
+
+%=====================================================================
+\section{Background}
+\textbf{Log-mel spectrograms.} A waveform is cut into short overlapping frames; the magnitude of each frame's Fourier transform is pooled into bands spaced on the mel scale, which is closer to how pitch is heard, and the result is put on a decibel scale. The clip becomes an image with frequency on one axis and time on the other, which lets vision architectures be reused~\cite{piczak2015cnn}.
+
+\textbf{Transfer learning.} A network pretrained on a large dataset is adapted to a small one either by freezing the backbone and training a new classification layer, or by fine-tuning all layers at a small learning rate. Pretraining on audio (AudioSet: about two million ten-second YouTube clips with 527 labels~\cite{gemmeke2017audioset}) transfers better to sound than ImageNet pretraining, because the features already describe onsets, harmonics and noise textures~\cite{kong2020panns}.
+
+\textbf{Audio Spectrogram Transformer.} AST~\cite{gong2021ast} applies the Vision Transformer~\cite{dosovitskiy2021vit} to a 128-band filterbank. The spectrogram is cut into $16\times16$ patches with a stride of 10, each patch is linearly projected to a 768-dimensional token, position embeddings are added, and 12 self-attention layers relate every patch to every other. A classification token is mapped to class scores $z$, and softmax gives probabilities $p_k = e^{z_k}/\sum_j e^{z_j}$.
+
+\textbf{Metrics.} With classes of unequal size, accuracy can hide a weak class, so the macro-F1 is used for model selection: the F1 score $2PR/(P+R)$ is computed per class from precision $P$ and recall $R$ and averaged with equal weight per class. Confusion matrices show which classes are mixed up.
+
+\textbf{Open-set behaviour.} A softmax classifier always assigns one of its classes, even to a sound it was never trained on. Thresholding the maximum softmax probability is a simple, widely used baseline for detecting such inputs~\cite{hendrycks2017baseline}.
+
+%=====================================================================
+\section{Related Work}
+Work on UrbanSound8K and the related ESC-50~\cite{piczak2015esc} falls into three families (Table~\ref{tab:related}). \emph{Hand-crafted features with classical classifiers}, such as MFCC summaries with an SVM or random forest, came with the datasets~\cite{salamon2014dataset,piczak2015esc}. They are fast and need little data but cannot model the time pattern of an event; they remain the standard baseline. \emph{Convolutional networks trained from scratch} on log-mel spectrograms~\cite{piczak2015cnn,salamon2017deep} learn local time--frequency patterns and beat the feature baselines, but with only 8,732 clips they overfit. Salamon and Bello~\cite{salamon2017deep} showed that augmentation (time stretch, pitch shift, added background) is what lets a deeper CNN win, and that each augmentation helps some classes and hurts others. Raw-waveform networks such as WaveNet~\cite{oord2016wavenet} avoid the spectrogram but need even more data. \emph{Large-scale pretraining} changed the field: PANNs~\cite{kong2020panns} trained CNNs on AudioSet and transferred them to small tasks; AST~\cite{gong2021ast} replaced convolution with attention and reported 95.6\% on ESC-50; BEATs~\cite{chen2023beats} added self-supervised pretraining with acoustic tokenisers and reported 98.1\% on ESC-50.
+
+\begin{table}[t]
+\caption{Approaches to environmental sound classification}
+\label{tab:related}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}\begin{tabular}{@{}L{1.55cm}L{1.6cm}L{2.0cm}L{2.5cm}@{}}
+\toprule
+Approach & Example & Strength & Limitation \\
+\midrule
+Features + classical & MFCC + RF/SVM \cite{salamon2014dataset} & fast, small data & no temporal modelling \\
+CNN from scratch & \cite{piczak2015cnn,salamon2017deep} & learns patterns & overfits; needs augmentation \\
+Raw waveform & WaveNet \cite{oord2016wavenet} & no hand-made front end & data hungry, slow \\
+CNN pretrained on AudioSet & PANNs \cite{kong2020panns} & strong transfer & 81\,M parameters \\
+Transformer pretrained on AudioSet & AST \cite{gong2021ast}, BEATs \cite{chen2023beats} & state of the art on ESC-50 & heavy on CPU; clean benchmarks only \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two gaps matter for an application. First, results are reported on clean benchmark clips, while a deployed model hears sound through a speaker and a room; the published work rarely measures that. Second, papers often report the best fold or a random split, which leaks slices of the same recording into training and inflates accuracy~\cite{salamon2014dataset}. This project therefore keeps the official folds, adds out-of-dataset and simulated-room tests, and asks what the confidence of a closed-set model means for sounds outside its ten classes.
+
+%=====================================================================
+\section{Data}
+\textbf{Source and licence.} UrbanSound8K~\cite{salamon2014dataset} holds 8,732 labelled clips of up to 4\,s, cut from 1,297 Freesound recordings, in ten classes and ten predefined folds. It is released under CC BY-NC 3.0, which permits this non-commercial educational use with attribution; the dataset is not committed to the repository and is downloaded in the notebook. ESC-50~\cite{piczak2015esc} (CC BY-NC), FSD50K~\cite{fonseca2022fsd50k} (per-clip Creative Commons licences) and MS-SNSD~\cite{reddy2019mssnsd} (MIT) are used only for testing; room echoes come from the MIT impulse-response survey~\cite{traer2016reverb}.
+
+\textbf{Exploration.} Fig.~\ref{fig:dist} shows the composition. Eight classes have 1,000 clips; car horn (429), gun shot (374) and siren (929) have fewer, so macro-F1 was chosen as the selection metric. The audio is inconsistent: eleven sample rates from 8 to 192\,kHz, 739 mono and 7,993 stereo files, six encodings, 1,398 clips shorter than 4\,s, and 3,030 clips (35\%) in which the labelled sound is only in the background (salience 2). These findings set the preprocessing: one sample rate, mono, fixed length, and augmentation for level and timing.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{1_c7_0.png}
+\caption{UrbanSound8K composition: clips per class (left) and per fold coloured by class (right). Car horn and gun shot are under-represented.}
+\label{fig:dist}
+\end{figure*}
+
+\textbf{Preprocessing.} For the CNNs every clip is resampled to 22,050\,Hz mono, padded or trimmed to 4\,s and turned into a 128-band log-mel spectrogram (FFT 2,048, hop 512, $128\times173$), standardised with the mean ($-23.55$\,dB) and standard deviation (20.50\,dB) of the training folds only. For AST and BEATs the wave is resampled to 16\,kHz and converted to a 128-band Kaldi filterbank (25\,ms frames, 10\,ms hop, 400 frames), normalised with AudioSet's statistics as the checkpoint expects.
+
+\textbf{Augmentation.} Each augmentation is applied to training clips only. ResNet18 uses a random time shift (an event can start anywhere) and SpecAugment frequency and time masks~\cite{park2019specaugment} (the model must use the whole spectrogram); the wave models use time shift, $\pm6$\,dB gain and light noise; the Milestone~3 models use mixup~\cite{zhang2018mixup} (soft labels between two clips, a regulariser for overlapping sounds). For the final models a \emph{room effect} was added: a random speaker band-pass filter, convolution with a measured room echo from half of the impulse-response collection (the other half is kept for testing), and fan-like or white noise at 8--30\,dB SNR, each switched on at random.
+
+\textbf{Split and leakage.} The official folds are used: folds 1--8 for training (7,079 clips), fold 9 for validation and every model choice (816), and fold 10 for the test (837). A random split would put slices of one recording in both training and test sets. A check on recording IDs found one recording shared between training and validation and none shared with the test fold. All scaling statistics were fitted on the training folds.
+
+\textbf{Bias.} The data over-represents Freesound uploaders' microphones and outdoor American recordings; ``street music'' is mostly buskers and car stereos, and a third of the labelled sounds are in the background. A model trained here has not heard indoor rooms, phone speakers or other cities, which is why Section~\ref{sec:shift} tests other datasets and a simulated room.
+
+%=====================================================================
+\section{Methodology}
+\textbf{Model families.} Milestone~2 compared, under one training loop and seed (42): two WaveNet-style raw-wave networks built from gated dilated convolutions~\cite{oord2016wavenet} (670,730 and 70,666 parameters, trained from scratch); PANNs CNN14~\cite{kong2020panns} (81\,M parameters, AudioSet weights) frozen and with the top three layers unfrozen; and ResNet18~\cite{he2016resnet} (ImageNet weights) on log-mel images, in three configurations (Table~\ref{tab:m2}). The winner, ResNet18 with full fine-tuning and augmentation, became the baseline for Milestone~3, which added ResNet18 with mixup, ResNet34, EfficientNet-B0, a fully fine-tuned CNN14, and two transformers pretrained on AudioSet: AST and BEATs (Table~\ref{tab:m3}).
+
+\textbf{Final architecture.} The deployed model is AST~\cite{gong2021ast} from the checkpoint \nolinkurl{MIT/ast-finetuned-audioset-10-10-0.4593} (85.6\,M parameters). AudioSet clips are 10\,s (1,024 frames); ours are 4\,s, so the input is cut to 400 frames and the time axis of the position-embedding grid is cropped from 101 to 39 patch columns, keeping the 12 frequency rows. The 527-way head is replaced by a 10-way linear layer. AST was chosen because it was pretrained on the same kind of data (AudioSet contains every UrbanSound8K class) and because, unlike ImageNet CNNs, it has already learned what sound events look like in a filterbank.
+
+\textbf{Training set-up.} All layers are fine-tuned, since freezing gave the weakest transfer in Milestone~2 (Table~\ref{tab:m2}, A and CNN14 frozen). Loss: cross-entropy with label smoothing 0.05. Optimiser: AdamW (weight decay 0.01) with a learning rate of $2\times10^{-5}$ for the backbone and ten times that for the new head, under a one-cycle schedule (10\% warm-up). Batch 16 with two-step gradient accumulation (effective 32), mixup with $\alpha=0.4$, up to 15 epochs with early stopping after five epochs without a gain in fold-9 macro-F1, and the best epoch saved to Google Drive. Inference averages the softmax of three copies shifted by $-0.23$, 0 and $+0.23$\,s.
+
+\textbf{Room-robust training and the soup.} The clean-trained AST (3b) fell from 86.7\% to 62.4\% when fold-10 clips were played through a simulated classroom. Two runs added the room effect: 3c continued 3b for 6 epochs at $8\times10^{-6}$; 3d started again from the AudioSet checkpoint for 12 epochs at $2\times10^{-5}$. Epochs were chosen on fold 9 both clean and through a fixed simulated room per clip. The final model 3e is the element-wise average of their weights, $\theta_{3e}=(\theta_{3c}+\theta_{3d})/2$, a model soup~\cite{wortsman2022soups}: unlike an ensemble it costs one network at inference.
+
+\textbf{Alternatives rejected.} Ensembles were rejected: a complete search over AST, BEATs and the Milestone~3 CNNs on fold 9 found none better than the single AST (best ensemble, AST+BEATs, macro-F1 0.929 against 0.932 for AST alone; AST+BEATs+ResNet18 0.926), and each extra network adds its full CPU cost. BEATs was dropped because its first run produced NaN losses in half precision; after the filterbank was moved to 32-bit it trained but reached only 0.912.
+
+%=====================================================================
+\section{Experiments and Evaluation}
+\textbf{Metrics.} Results are given as accuracy and macro-F1 on a stated fold, with the number of clips; per-class recall and the confusion matrix support the error analysis. Model selection used fold-9 macro-F1 only. The application's ``Not sure'' rule is a threshold of 0.5 on the top probability, evaluated below.
+
+\textbf{Baselines.} There are three: a majority-class rule, an MFCC summary (40 coefficients, mean and SD) with a random forest, and mel-band statistics with logistic regression (Table~\ref{tab:m2}). On test fold 10 they reach macro-F1 0.021, 0.748 and 0.526.
+
+\begin{table}[t]
+\caption{Milestone 2: baselines and configurations on validation fold 9 ($n=816$), threshold: arg max}
+\label{tab:m2}
+\centering\footnotesize
+\begin{tabular}{@{}lllcc@{}}
+\toprule
+Model & Training & Aug. & Acc. & Macro-F1\\
+\midrule
+Majority class & -- & -- & 0.100 & 0.018\\
+Mel stats + log.\ reg. & -- & -- & 0.614 & 0.614\\
+MFCC + random forest & -- & -- & 0.661 & 0.659\\
+WaveNet-Lite & scratch & yes & 0.619 & 0.607\\
+WaveNet-Raw & scratch & yes & 0.729 & 0.731\\
+CNN14 & frozen & yes & 0.719 & 0.649\\
+CNN14 & top 3 layers & yes & 0.820 & 0.753\\
+ResNet18 A & frozen, head only & no & 0.719 & 0.732\\
+ResNet18 B & fine-tuned & no & 0.848 & 0.861\\
+ResNet18 C & fine-tuned & yes & \textbf{0.881} & \textbf{0.897}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Fine-tuning experiments.} Table~\ref{tab:m2} isolates two choices on the same backbone. Unfreezing ResNet18 (A$\to$B) adds 0.129 macro-F1: ImageNet features alone do not describe spectrograms well. Adding time shift and SpecAugment (B$\to$C) adds a further 0.036 macro-F1 (0.861 to 0.897), the measured effect of augmentation. Fig.~\ref{fig:curves} shows why: configuration B is above 99\% training accuracy by epoch 3 while validation stays near 0.85, a clear overfit; with augmentation the training curve rises more slowly and validation keeps improving. To check that fold 9 was not a lucky split, configuration C was re-run with the standard 10-fold protocol (each fold tested once, the next one used for early stopping): accuracy $0.804\pm0.048$ and macro-F1 $0.814\pm0.046$ (mean $\pm$ SD over 10 folds). The spread, from 0.715 when fold 3 is the test fold to 0.868 when fold 5 is, shows that single-fold differences of a few points are within fold-to-fold variation.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{curves_m2.pdf}
+\caption{Training (solid) and validation (dashed, fold 9, $n=816$) loss and accuracy for the seven Milestone 2 configurations. B overfits at once; augmentation (C) keeps validation improving; the frozen CNN14 barely improves.}
+\label{fig:curves}
+\end{figure*}
+
+\begin{table}[t]
+\caption{Milestone 3 models on fold 9 ($n=816$, three-shift TTA) and fold 10 ($n=837$)}
+\label{tab:m3}
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+& \multicolumn{2}{c}{Fold 9} & \multicolumn{2}{c}{Fold 10}\\
+Model & Acc. & F1 & Acc. & F1\\
+\midrule
+ResNet18 C (Milestone 2) & 0.881 & 0.897 & 0.872 & 0.884\\
+EfficientNet-B0, mixup & 0.849 & 0.865 & -- & --\\
+ResNet18, mixup & 0.855 & 0.871 & -- & --\\
+ResNet34, mixup & 0.862 & 0.872 & -- & --\\
+CNN14 fully fine-tuned & 0.860 & 0.870 & -- & --\\
+Ensemble R18+R34+CNN14 & 0.884 & 0.896 & 0.892 & 0.902\\
+BEATs & 0.900 & 0.912 & -- & --\\
+AST (3b, clean) & 0.920 & 0.932 & 0.908 & 0.913\\
+AST+BEATs+R18 ensemble & 0.914 & 0.926 & -- & --\\
+AST room, continued (3c) & 0.922 & 0.930 & 0.896 & 0.904\\
+AST room, fresh (3d) & 0.922 & 0.933 & 0.904 & 0.913\\
+\textbf{Soup 3c+3d (3e, deployed)} & 0.918 & 0.928 & \textbf{0.904} & \textbf{0.912}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Transformers.} AST beat every CNN on fold 9 (macro-F1 0.932 against 0.897 for the best single CNN, ResNet18 C), with its best checkpoint at epoch 9 of 14 (Fig.~\ref{fig:ast}). Its validation curve is noisy from epoch to epoch (0.885 to 0.926), which is why the best checkpoint is saved rather than the last.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.88\textwidth]{3_c9_0.png}
+\caption{AST and BEATs fine-tuning: training loss with mixup (left) and fold-9 macro-F1 per epoch (right, $n=816$). The dashed line is the Milestone 2 best (0.897).}
+\label{fig:ast}
+\end{figure*}
+
+\textbf{Error analysis.} Fig.~\ref{fig:cm} shows the fold-10 confusion matrix of the deployed model. Two kinds of error dominate. \emph{Acoustically sensible confusions}: drilling is heard as children playing (9 clips) or street music (8), 17 of 100 drilling clips in all, and air conditioner and engine idling exchange clips (4 one way, 8 the other), because both are steady broadband hums whose difference is mostly the spectral slope. \emph{Recording-level failures}: 18 of the 83 siren clips are called dog bark, and all 18 come from one source recording, analysed in Table~\ref{tab:failure}. Precision for siren is 1.00 but recall only 0.699, so the model is never wrong when it says siren but often misses one. The misses come mainly from that one recording: on the other 55 siren clips of fold 10, 53 are correct (recall 0.964).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\columnwidth]{cm_m3e.png}
+\caption{Confusion matrix of the deployed model (3e) on test fold 10, $n=837$, arg max decision. Shading is the row-normalised recall; numbers are clip counts.}
+\label{fig:cm}
+\end{figure}
+
+\begin{table}[t]
+\caption{Worked failure case: siren recording 74364, test fold 10}
+\label{tab:failure}
+\centering\footnotesize
+\begin{tabular}{@{}p{1.35cm}>{\raggedright\arraybackslash}p{6.6cm}@{}}
+\toprule
+Input & Fold-10 clips of Freesound recording 74364, labelled siren (28 clips of 4\,s, RMS level $-34$ to $-42$\,dBFS).\\
+Prediction & Dog bark on most clips, e.g.\ 74364-8-1-2: dog bark 0.79, air conditioner 0.05; 74364-8-1-12: dog bark 0.81, siren 0.09. Over all 28 clips: dog bark 18, air conditioner 5, siren 5.\\
+Truth & Siren, from the dataset annotation; a faint siren is audible far behind other sounds.\\
+Mechanism & The clip is quiet and the siren is in the background. An independent check with the 527-label AudioSet AST ranks bird sounds (``Bird'', ``Chirp, tweet'', ``Squawk'') first on all ten clips tested and no siren label in its top five. Short, tonal animal calls are the dominant event, the closed ten-class model has no bird class, and the nearest class with short tonal animal calls is dog bark. Training clips of sirens are mostly loud foreground wails, so the model never learned that a faint siren behind birdsong is still a siren.\\
+Remedy & (a) Weight training by salience or add background-siren examples; (b) add an ``other/animal'' class from ESC-50 so birdsong has somewhere to go; (c) a higher threshold: on the seven clips checked the wrong answers have confidence 0.63--0.81, so a threshold of 0.85 would turn them into ``Not sure'' but would also drop coverage of correct answers to 61\% (Fig.~\ref{fig:openset}). Cost: (a) and (b) need relabelling and retraining (about one Colab GPU hour per run).\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Operating point.} Fig.~\ref{fig:openset} sweeps the ``Not sure'' threshold over 263 fold-10 clips with known labels and 80 ESC-50 clips from classes outside the ten (clapping, laughing, typing and similar). The threshold of 0.5 was fixed in Milestone~3 before this analysis; because the sweep uses test clips, it is reported as an analysis and the threshold was not retuned on it. At 0.5, the value in the application, 91.6\% of known clips are answered with 90.9\% accuracy and 52.5\% of unknown clips are refused. At 0.7, coverage falls to 83.3\%, accuracy on answered clips rises to 95.9\%, and 78.8\% of unknown clips are refused.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\columnwidth]{open_set.png}
+\caption{Threshold sweep on the top probability. Known: 263 fold-10 clips; unknown: 80 ESC-50 clips from classes outside the ten. The application uses 0.5.}
+\label{fig:openset}
+\end{figure}
+
+\textbf{The four standard problems.} \emph{Overfitting}: found and treated (Fig.~\ref{fig:curves}, B versus C). \emph{Class imbalance}: present (gun shot 374 clips against 1,000); handled by selecting on macro-F1 and checking per-class recall; gun shot and car horn reach recall 1.00 and 0.91 on fold 10, so no class weighting was needed. \emph{Leakage}: official folds, recording-ID check (0 recordings shared with the test fold), statistics fitted on training folds. One weakness is reported openly: fold 10 was scored for four model versions (3b, 3c, 3d, 3e), so the final model was not chosen on fold 10 but fold 10 is no longer a single-use test; the 10-fold estimate and the out-of-dataset tests below are the safeguard. \emph{Dataset bias}: one source recording can decide a class's score (Table~\ref{tab:failure}), and the data has no indoor or phone recordings, which Section~\ref{sec:shift} measures.
+
+%=====================================================================
+\section{Results and Discussion}\label{sec:shift}
+\textbf{Test result.} The deployed AST soup reaches 90.4\% accuracy and macro-F1 0.912 on test fold 10 ($n=837$, arg max). On the same fold, this is 0.164 macro-F1 above the MFCC and random-forest baseline and 0.028 above the fine-tuned ResNet18. Per class, F1 ranges from 0.823 (siren) to 1.00 (gun shot). For comparison with the literature, the classical baselines released with UrbanSound8K and ESC-50~\cite{salamon2014dataset,piczak2015esc} sit well below CNNs~\cite{piczak2015cnn,salamon2017deep}, and AudioSet-pretrained transformers lead on ESC-50~\cite{gong2021ast,chen2023beats}; the same ordering appears here. The 10-fold accuracy of ResNet18 C ($0.804\pm0.048$) is lower than its fold-10 accuracy (0.872), a reminder that a single fold flatters or punishes a model by several points. The AST was not re-run over ten folds because each run takes about 40 GPU minutes, so its fold-10 figure should be read with that spread in mind.
+
+\begin{table}[t]
+\caption{Generalisation: accuracy through the application, clean and through a simulated classroom; 3b = clean-trained AST, 3e = deployed}
+\label{tab:shift}
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrcccc@{}}
+\toprule
+& & \multicolumn{2}{c}{Clean} & \multicolumn{2}{c}{Classroom}\\
+Test set & $n$ & 3b & 3e & 3b & 3e\\
+\midrule
+US8K fold 10, part & 263 & 86.7 & 87.5 & 62.4 & 82.9\\
+ESC-50, 4 shared classes & 160 & 93.1 & 95.0 & 73.8 & 90.6\\
+FSD50K eval, 8 classes & 369 & 72.6 & 72.4 & 48.5 & 65.0\\
+MS-SNSD air conditioner & 78 & 83.3 & 82.1 & 56.4 & 94.9\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Generalisation.} Table~\ref{tab:shift} tests the model on three other datasets and on a classroom simulation (speaker band 250--7,000\,Hz, a room echo from the test half of the impulse-response collection, fan noise at 15\,dB SNR). Clean accuracy hardly moves between 3b and 3e, but through the classroom 3e gains 20.5 points on fold 10 and 16.8 on ESC-50. Fold-10 accuracy alone would never have revealed that the clean model loses about a quarter of its accuracy in a room. FSD50K is the hardest set (65.0\% in the classroom): its clips are long, mixed and loosely labelled, and music and engine idling are the weakest classes there. Without recording 74364 the fold-10 part scores 95.7\% clean and 92.8\% in the classroom, which shows how much one recording weighs in a 263-clip test.
+
+\textbf{Outside the ten classes.} A second, unchanged AST with all 527 AudioSet labels runs beside the classifier and names small everyday sounds (finger snaps, claps, typing, footsteps, knocks) when one of them is the strongest label. It named 54 of 80 unseen ESC-50 everyday clips and raised no label on 423 city clips (fold-10 part and ESC-50 shared classes). It is an application feature, not part of the ten-class results above, and it does not change the ten-class answer.
+
+\textbf{Class choice.} All ten UrbanSound8K classes are kept so the results compare with the literature. Apart from the 18 siren clips of one recording called dog bark, the most confusable pair is air conditioner and engine idling: both are steady broadband hums, and they account for 12 of the 80 fold-10 errors (Fig.~\ref{fig:cm}).
+
+\textbf{What the results do not show.} The classroom is simulated; the speaker and noise recipe resembles the training one, although the room echoes are disjoint. Results are for 4\,s clips; long recordings are averaged over windows, which can dilute a brief horn.
+
+%=====================================================================
+\section{Application and Deployment}\label{sec:app}
+\textbf{Export.} The final notebook cell writes one file, \texttt{urbansound\_m3e.pt} (171\,MB, 16-bit weights, SHA-256 checked), holding the weights, class order, sample rate, clip length, filterbank settings, normalisation constants and fold-9/fold-10 results. The repository also holds \texttt{model/classes.json} and \texttt{model/config.json}, written from that file by a script. The weights are published as a GitHub release because they exceed GitHub's file limit.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{architecture_new.png}
+\caption{Design: browser, Flask route, the city model and the optional everyday model, with the one-off export path from Colab. The page turns the returned scores into words.}
+\label{fig:arch}
+\end{figure}
+
+\textbf{Design.} Fig.~\ref{fig:arch} shows one request. The browser records 4\,s from the microphone or uploads a file; \texttt{app.py} holds only routes and checks type, size (20\,MB) and emptiness; \texttt{model.py} loads the model once with \texttt{weights\_only=True}, resamples, builds the filterbank, runs three time-shifted copies under \texttt{torch.inference\_mode()} and returns JSON. The model runs on the Apple GPU when there is one (same answers as the CPU, about three times faster) and on the CPU otherwise; \texttt{SOUNDLAB\_DEVICE=cpu} forces the CPU, and all timings and tests below are CPU. Nothing that training decided is typed into the application: every setting is read from the exported file. The AST is rebuilt from its configuration without contacting a server, so the application runs with the network off. Flask runs with \texttt{debug=False}. For speed, requests from the web page use a fast setting (no time shifts; files over 30\,s are read in windows four seconds apart), and the ten sample clips are answered once at start-up with the full setting; the tests, the test bench and every number in this report use the full setting.
+
+\textbf{Second model and live-input rules.} UrbanSound8K has no class for speech, claps or typing, so a closed ten-class model forces such sounds into the nearest class. A second AST, taken as published and trained on the 527 AudioSet labels~\cite{gemmeke2017audioset}, listens to the same clip. About 200 of its labels are small everyday noises (snaps, claps, typing, footsteps, knocks, coughs, doors). When one of them beats every other label it knows with a score of at least 0.3 (0.45 for four labels that fire on fan hum and engines) the page shows that noise instead; the ten-class answer is left untouched, so the parity check is unaffected. The page then applies fixed rules: below 0.5 confidence the answer is ``Not sure''; for live microphone input only, an AudioSet Speech score of 0.5 or more is shown as ``People talking'', and the class children playing must reach 0.8, because a room of people talking was being named as children playing; uploads, samples and the test bench do not use these two microphone rules. A recording that is too quiet is shown as ``Too quiet to tell''. These thresholds were set by hand after a false alarm in a classroom and have not been tuned on labelled classroom recordings.
+
+\textbf{Interface.} The page (Fig.~\ref{fig:ui}) was redesigned late in the project as a painted ledger: a first screen with the working name, ten ``plates'' (one painting and one F1 score per class, each playing a clip and asking the network), a Listen section with Samples, Microphone and Upload tabs, a worked example that follows one dog bark through the filterbank to the answer, and a model card. The result panel shows the class, its confidence, the time and device, all ten scores, the filterbank the network read, a painting of the class when the network is sure enough to name it, and a scope statement: the system is for teaching and demonstrations, knows ten city sounds, forces anything else into one of them, and is not for safety or emergency use. The model card (90.4\% accuracy, 0.912 macro-F1, 92\% validation accuracy, per-class F1 and the confusion matrix) is built in the browser from \texttt{/api/model}, which reads the exported file; no result is typed into the page. The redesign changed only templates, styles and browser scripts; \texttt{app.py}, \texttt{model.py} and \texttt{everyday.py} are identical to the tested versions (an empty \texttt{git diff}).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[height=2.45in]{hero_crop.png}\hfill
+\includegraphics[height=2.45in]{result_crop.png}
+\caption{The redesigned interface. Left: the first screen. Right: the result for an unseen ESC-50 dog bark, uploaded as a file: class, 95\% confidence, time, ten scores and the filterbank the network read.}
+\label{fig:ui}
+\end{figure*}
+
+\textbf{Test bench.} A separate page, \texttt{/bench}, runs every clip of a test folder through the served model without playing any sound, streams the accuracy as it is computed, and can replay each clip through the simulated classroom (speaker band, measured room echo, fan or white noise). It uses the full setting, so its numbers equal the notebook's. The datasets are not committed (size and licence), so the page needs them in a local \texttt{data/} folder; the generalisation figures in Table~\ref{tab:shift} were produced this way.
+
+\textbf{Testing evidence.} \emph{Parity}: three fold-10 clips run through the notebook's own code and through the application's \texttt{classify()} on the raw bytes agree to three decimal places (largest gap $5\times10^{-5}$; dog bark 0.926, siren 0.917, jackhammer 0.890). \emph{Unseen inputs}: five of six clips from ESC-50, FSD50K, MS-SNSD and a public-domain Chopin waltz were correct, both clean and through the classroom; the miss was an FSD50K car horn read as drilling at 30\%, shown as ``Not sure''. \emph{Invalid inputs}: no file (400), a text file (415), an empty WAV (422) and a corrupt WAV (422) each return a sentence the user can act on, and the server keeps running. \emph{CPU time}: a median of 336\,ms per 4\,s clip over 10 runs (range 335--346\,ms) after one warm-up, on an Apple M3 laptop CPU with four threads. All checks are in \texttt{tests/test\_inference.py}.
+
+\emph{Re-check after the redesign}: on 24 December 2026 the two test scripts (ten-class inference with parity and timing; everyday sounds) passed again. The running page named the dog bark, siren and children-playing samples correctly (94\%, 89\%, 89\%), the model card showed the figures above, and the browser console had no errors. A clapping, a door-knock and a keyboard-typing clip were named correctly by the second model. The microphone path and the two live rules were exercised by hand only; they have not been run on a recorded classroom.
+
+\textbf{Running it.} \texttt{git clone}, \texttt{pip install -r requirements.txt} (pinned versions), download the weights once with the command in the README, then \texttt{python app.py} (port 5050; \texttt{PORT} changes it). A dev-container file also lets GitHub Codespaces install CPU PyTorch, download both weight files, check their SHA-256 sums and start the application with one click, which is how it was shown without any local set-up. The README was followed in a fresh copy with a new virtual environment, an empty Hugging Face cache and the \texttt{HF\_HUB\_OFFLINE} and \texttt{TRANSFORMERS\_OFFLINE} flags set; the tests passed and the application classified a clip with no model download. Deployment was additionally verified on a second machine.
+
+%=====================================================================
+\section{Conclusion}
+A pretrained audio transformer, fine-tuned on the official folds, beat every CNN and the classical baselines: 90.4\% accuracy and 0.912 macro-F1 on test fold 10, against macro-F1 0.748 for MFCC features. The bigger finding is that the benchmark hides the deployment problem. The clean-trained model lost about a quarter of its accuracy through a simulated classroom, and training with speaker, echo and noise effects recovered most of that without losing clean accuracy. A single recording explained most siren errors, and its mechanism (a faint siren under birdsong in a closed ten-class model) is a data and label problem, not an architecture problem.
+
+\textbf{Limitations.} Fold 10 was scored for several model versions; the classroom is simulated; results cover 4\,s clips of ten classes from mostly North-American outdoor recordings; the confidence is a softmax score, not a calibrated probability; the live-microphone rules are hand-set thresholds not yet checked on recorded classrooms, and the everyday model is used as published, with only the small check in Section~\ref{sec:shift}.
+
+\textbf{Ethics.} Errors carry real risk if the output is trusted: a missed siren or gun shot in a safety setting could delay help, which is why the interface says it is not for emergency use. An always-listening system can also record speech. The application processes only the clip it is given, keeps nothing, and runs locally; continuous use in a public space would need a different design and a legal basis. The data's bias towards one country's streets and one kind of microphone means performance elsewhere is unknown. Misuse could include covert monitoring of neighbours; the model cannot identify people, but recordings can contain them.
+
+\textbf{Future work.} (1) Record and label real classroom and phone clips to replace the simulation; (2) add an ``other'' class from ESC-50 and train with background-salience clips, aimed at the siren failure; (3) report the strongest window beside the average for long recordings; (4) run the AST over all ten folds and several seeds to give a spread for the final model; (5) calibrate confidences with temperature scaling on fold 9 before choosing a threshold.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\clearpage
+\appendix[AI-Use Declaration]
+\footnotesize
+\setlength{\tabcolsep}{3pt}\noindent\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.35cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{1.45cm}>{\raggedright\arraybackslash}p{3.0cm}@{}}
+\toprule
+Tool and version & What I used it for & Which parts & How I checked and adapted the output\\
+\midrule
+Claude Sonnet 5.5 (Anthropic) in Claude Code, Nov--Dec 2026 & Suggesting and writing code for the training notebooks (data loading, training loop, room effects, weight soup) & Notebooks M2, M3--3d & Ran every notebook in Colab with outputs kept (resumed from Drive checkpoints after disconnects); checked splits, shapes and fold counts; compared results with the training curves and kept only runs I could reproduce\\
+\addlinespace
+Claude, as above & Writing and revising the browser interface (HTML, CSS, JavaScript, 3D scene) and the live-input rules; checking the page against the server & templates/, static/ & Looked at every screen in a browser, clicked every sample, upload and tab, checked that no number on the page is typed in and that the console is clean\\
+\addlinespace
+Claude, as above & Suggesting and writing the Flask application, inference module, tests and test bench; debugging errors & app.py, model.py, everyday.py, bench.py, tests/ & Ran the parity, invalid-input and timing tests; ran the app from a clean clone offline; fixed a bug found in testing (old result shown under an error)\\
+\addlinespace
+Claude, as above & Explaining concepts (AST patching, mixup, model soups, max-softmax thresholds) and suggesting experiments (room effects, open-set sweep) & Sections II, V, VI & Read the cited papers' abstracts and checked that each claim matches; decided which experiments to keep\\
+\addlinespace
+Claude, as above & Drafting and restructuring report text and the README; formatting tables and figures & Report, README & Edited the draft myself; Claude then corrected that edit (28 Dec row), so much of the wording follows Claude's draft; checked every number against notebook outputs and test logs\\
+\addlinespace
+Claude, as above & Finding and checking references & References & Every reference checked by DOI or arXiv ID; numbers quoted only where they appear in the paper's abstract\\
+\bottomrule
+\end{tabular}
+
+\newpage
+\noindent\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.35cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{1.45cm}>{\raggedright\arraybackslash}p{3.0cm}@{}}
+\toprule
+Tool and version & What I used it for & Which parts & How I checked and adapted the output\\
+\midrule
+Claude Opus 5.6 (Anthropic) in Claude Code, 28 Dec 2026 & Correcting grammar, technical terms and factual slips in my edited draft; checking the report against the brief; redrawing Fig.~\ref{fig:curves} from the notebook log & Report, all sections & Checked the corrected output myself and accepted it\\
+\addlinespace
+Claude Opus 5.6, as above, Dec 2026--Jan 2027 & Drafting the video script; editing my recording (cuts, including removal of slips and misstatements, titles, synthesised music and effects); captions; thumbnail & Video & Recorded and presented the video myself; watched the edited version and approved it before upload\\
+\addlinespace
+GPT Image (OpenAI), through vidIQ & Generating the decorative paintings and engravings & Web page background and objects; also shown in the video & Decoration only; no result or measurement comes from a generated image\\
+\bottomrule
+\end{tabular}
+
+\vspace{3pt}
+\noindent\textbf{Statement.} I confirm that this declaration is complete and accurate; that I have checked every reference I cite; that all results reported are my own; and that I can explain every part of my submission.
+
+\vspace{3pt}
+\noindent Name: Aditya Vardhan Sivalanka \quad Student ID: A00091352 \quad Date: 3 January 2027
+
+\end{document}

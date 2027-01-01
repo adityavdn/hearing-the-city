@@ -1,0 +1,915 @@
+1
+00:00:12,707 --> 00:00:15,057
+Hi, I'm Aditya Vardhan Sivalanka and this is
+
+2
+00:00:15,067 --> 00:00:17,197
+my final portfolio for Deep Learning Applications,
+
+3
+00:00:17,207 --> 00:00:19,490
+and the project is called Hearing the City.
+
+4
+00:00:19,500 --> 00:00:21,410
+So cities are good at measuring how loud they
+
+5
+00:00:21,420 --> 00:00:21,670
+are.
+
+6
+00:00:21,680 --> 00:00:23,590
+A decibel meter will also tell you that if a
+
+7
+00:00:23,600 --> 00:00:26,270
+sound is of 75 decibels or 85 decibels,
+
+8
+00:00:26,280 --> 00:00:28,230
+but it cannot tell you what kind of sound it
+
+9
+00:00:28,240 --> 00:00:28,510
+is.
+
+10
+00:00:28,520 --> 00:00:30,590
+Is it a drill sound, is it a dog barking,
+
+11
+00:00:30,600 --> 00:00:31,330
+is it a siren?
+
+12
+00:00:31,340 --> 00:00:33,790
+A person still has to listen for that.
+
+13
+00:00:33,800 --> 00:00:36,190
+So I built a system that listens to 4 seconds
+
+14
+00:00:36,200 --> 00:00:38,970
+of each sound in 10 common city sounds.
+
+15
+00:00:38,980 --> 00:00:40,763
+I'll go to the data, the model,
+
+16
+00:00:40,773 --> 00:00:43,143
+the results, and also the application will be
+
+17
+00:00:43,153 --> 00:00:46,190
+run live, both on the web and also on VS Code.
+
+18
+00:00:46,200 --> 00:00:47,830
+Then the limits, the ethics,
+
+19
+00:00:47,840 --> 00:00:50,853
+and what I do next will be explained to you.
+
+20
+00:00:52,567 --> 00:00:55,137
+This data is UrbanSound8K,
+
+21
+00:00:55,147 --> 00:00:57,157
+and there are around 8,700 clips,
+
+22
+00:00:57,167 --> 00:01:01,337
+each of 4 seconds, cut from 1,297 real recordings
+
+23
+00:01:01,347 --> 00:01:02,297
+on Freesound.
+
+24
+00:01:02,307 --> 00:01:03,697
+There are 10 classes:
+
+25
+00:01:03,707 --> 00:01:05,037
+air conditioner, car horn,
+
+26
+00:01:05,047 --> 00:01:06,537
+children playing, dog barking,
+
+27
+00:01:06,547 --> 00:01:08,937
+drilling, engine idling, gunshot,
+
+28
+00:01:08,947 --> 00:01:11,197
+jackhammer, siren and street music.
+
+29
+00:01:11,207 --> 00:01:14,150
+The license is Creative Commons non-commercial,
+
+30
+00:01:14,160 --> 00:01:16,890
+which permits this for educational use,
+
+31
+00:01:16,900 --> 00:01:20,310
+and I do not redistribute this data.
+
+32
+00:01:20,320 --> 00:01:22,090
+I explored the training before,
+
+33
+00:01:22,100 --> 00:01:23,610
+and it is messier than it sounds.
+
+34
+00:01:23,620 --> 00:01:25,223
+There are 11 different sample rates.
+
+35
+00:01:25,233 --> 00:01:26,903
+A few of the data is stereo,
+
+36
+00:01:26,913 --> 00:01:28,597
+a few of the data is mono.
+
+37
+00:01:28,607 --> 00:01:31,423
+So in about a third of the clips,
+
+38
+00:01:31,433 --> 00:01:33,483
+the labelled sound is only in the background.
+
+39
+00:01:33,493 --> 00:01:35,163
+The classes are uneven:
+
+40
+00:01:35,173 --> 00:01:38,943
+car horn, gunshot, the siren have fewer clips,
+
+41
+00:01:38,953 --> 00:01:42,703
+so I also used macro F1, which gives each class
+
+42
+00:01:42,713 --> 00:01:43,723
+the same weight.
+
+43
+00:01:43,733 --> 00:01:46,717
+The most important decision was the split.
+
+44
+00:01:46,727 --> 00:01:48,717
+The data set has 10 official folds.
+
+45
+00:01:48,727 --> 00:01:51,297
+I trained on folds one to eight,
+
+46
+00:01:51,307 --> 00:01:57,090
+and I used the 9th one to make the choices,
+
+47
+00:01:57,100 --> 00:02:00,050
+and the 10th one was to test.
+
+48
+00:02:00,060 --> 00:02:01,450
+A random split would be wrong,
+
+49
+00:02:01,460 --> 00:02:03,910
+because slices of the same recording would land
+
+50
+00:02:03,920 --> 00:02:05,830
+in both training and test,
+
+51
+00:02:05,840 --> 00:02:08,977
+and the model would recognize the recording.
+
+52
+00:02:08,987 --> 00:02:11,517
+No recording is shared with the test fold.
+
+53
+00:02:11,527 --> 00:02:14,357
+For the CNN models, each clip becomes a log-mel
+
+54
+00:02:14,367 --> 00:02:17,887
+spectrogram, normalized with statistics from
+
+55
+00:02:17,980 --> 00:02:19,910
+the training only.
+
+56
+00:02:19,920 --> 00:02:23,190
+For the transformer, it becomes 16 kHz mono
+
+57
+00:02:23,200 --> 00:02:26,760
+and a 128-band filter bank,
+
+58
+00:02:26,770 --> 00:02:29,990
+normalized the way the pre-trained models expect.
+
+59
+00:02:30,000 --> 00:02:33,810
+A simple spectrogram is a picture of sound:
+
+60
+00:02:33,820 --> 00:02:38,310
+time across, pitch up, loudness as brightness.
+
+61
+00:02:38,320 --> 00:02:41,280
+And for augmentation, I use time shifts,
+
+62
+00:02:41,847 --> 00:02:44,403
+gain, noise, SpecAugment,
+
+63
+00:02:44,413 --> 00:02:47,587
+mixup, and later a simulated room.
+
+64
+00:02:49,427 --> 00:02:51,677
+So I built this in stages.
+
+65
+00:02:51,687 --> 00:02:55,057
+Each stage had to beat the one before.
+
+66
+00:02:55,067 --> 00:02:56,037
+First, baselines.
+
+67
+00:02:56,047 --> 00:02:58,877
+Guessing the most common class scores a macro
+
+68
+00:02:58,887 --> 00:03:00,257
+F1 of nearly zero.
+
+69
+00:03:00,267 --> 00:03:03,597
+A classic recipe is MFCC features with a random
+
+70
+00:03:03,607 --> 00:03:06,690
+forest, reaches about 0.75 on the test fold.
+
+71
+00:03:06,700 --> 00:03:09,030
+In milestone 2, I compared deep learning models
+
+72
+00:03:09,040 --> 00:03:10,130
+on the validation fold.
+
+73
+00:03:10,140 --> 00:03:13,523
+A WaveNet trained from scratch on raw audio
+
+74
+00:03:13,533 --> 00:03:14,697
+reached 0.73.
+
+75
+00:03:14,707 --> 00:03:17,263
+Pre-trained networks with a backbone frozen
+
+76
+00:03:17,273 --> 00:03:18,457
+did not better.
+
+77
+00:03:18,467 --> 00:03:21,453
+So what I did was, then I had to fine-tune a
+
+78
+00:03:21,463 --> 00:03:22,123
+ResNet18.
+
+79
+00:03:22,133 --> 00:03:24,477
+Freezing it, and then unfreezing it,
+
+80
+00:03:24,487 --> 00:03:28,377
+added 0.129 macro F1, and augmentation added
+
+81
+00:03:28,387 --> 00:03:32,710
+another 0.036, up to 0.897.
+
+82
+00:03:32,720 --> 00:03:33,890
+The curves show why:
+
+83
+00:03:33,900 --> 00:03:37,517
+without augmentation, the model is above 99%
+
+84
+00:03:37,527 --> 00:03:39,857
+training accuracy with epoch 3,
+
+85
+00:03:39,867 --> 00:03:41,537
+which is clear overfitting.
+
+86
+00:03:41,547 --> 00:03:44,003
+So in milestone 3, what I had to do was,
+
+87
+00:03:44,013 --> 00:03:46,723
+I moved to an Audio Spectrogram Transformer,
+
+88
+00:03:46,733 --> 00:03:49,843
+also known as AST, pre-trained on AudioSet,
+
+89
+00:03:49,853 --> 00:03:51,203
+a huge collection of sounds.
+
+90
+00:03:51,213 --> 00:03:54,463
+It cuts the spectrogram into small patches and
+
+91
+00:03:54,473 --> 00:03:57,943
+lets every patch look at every other patch at
+
+92
+00:03:57,953 --> 00:04:01,003
+the same time, the way transformers read text.
+
+93
+00:04:01,013 --> 00:04:04,103
+It has about 86 million parameters,
+
+94
+00:04:04,113 --> 00:04:07,210
+and also I fine-tuned all of it with mixup,
+
+95
+00:04:07,220 --> 00:04:09,530
+label smoothing and also early stopping.
+
+96
+00:04:09,540 --> 00:04:12,190
+On fold nine, it reached 0.932,
+
+97
+00:04:12,200 --> 00:04:16,170
+and above every CNN and above BEATs.
+
+98
+00:04:16,180 --> 00:04:19,130
+The best ensemble, AST plus BEATs,
+
+99
+00:04:19,140 --> 00:04:23,190
+got 0.929, no better than AST alone,
+
+100
+00:04:23,200 --> 00:04:27,177
+and every extra network costs time on the CPU,
+
+101
+00:04:27,187 --> 00:04:28,990
+so I kept only one single model.
+
+102
+00:04:29,000 --> 00:04:30,770
+Then, in simulated classroom,
+
+103
+00:04:30,780 --> 00:04:34,070
+with a small speaker, a room echo and a fan,
+
+104
+00:04:34,080 --> 00:04:38,050
+the clean model dropped from 87% to 62%.
+
+105
+00:04:38,060 --> 00:04:42,270
+So I trained again with those room effects in
+
+106
+00:04:42,280 --> 00:04:46,517
+two runs, and averaged the weights of the two
+
+107
+00:04:46,527 --> 00:04:48,217
+runs into one simple network.
+
+108
+00:04:48,227 --> 00:04:50,223
+That is the model called soup.
+
+109
+00:04:50,233 --> 00:04:52,757
+It has a fast and a single model,
+
+110
+00:04:52,767 --> 00:04:56,770
+and it is the only thing that an application
+
+111
+00:04:56,780 --> 00:04:57,860
+uses right now.
+
+112
+00:04:59,633 --> 00:05:00,823
+So, the results:
+
+113
+00:05:00,833 --> 00:05:06,077
+on the test fold, 837 clips never used for training
+
+114
+00:05:06,087 --> 00:05:07,917
+or for choosing the model,
+
+115
+00:05:07,927 --> 00:05:12,617
+the deployed model gets 90.4% accuracy and a
+
+116
+00:05:12,627 --> 00:05:14,937
+macro F1 of 0.912.
+
+117
+00:05:14,947 --> 00:05:18,417
+The MFCC baseline got around 0.748,
+
+118
+00:05:18,427 --> 00:05:21,937
+and the best ResNet18 got around 0.884.
+
+119
+00:05:21,947 --> 00:05:24,557
+The room training did what I wanted:
+
+120
+00:05:24,567 --> 00:05:26,490
+through a simulated classroom,
+
+121
+00:05:26,500 --> 00:05:32,083
+the accuracy on 263 clips goes from 62.4,
+
+122
+00:05:32,093 --> 00:05:34,983
+the clean model, to 82.9.
+
+123
+00:05:34,993 --> 00:05:36,583
+This classroom is simulated,
+
+124
+00:05:36,593 --> 00:05:38,590
+not a recording of a real room.
+
+125
+00:05:38,600 --> 00:05:41,063
+The confusion matrix shows where it fails:
+
+126
+00:05:41,073 --> 00:05:43,710
+the air conditioner and engine idling swapping
+
+127
+00:05:43,720 --> 00:05:45,957
+clips, because both are steady humming.
+
+128
+00:05:45,967 --> 00:05:48,610
+Drilling is sometimes heard as children playing
+
+129
+00:05:48,620 --> 00:05:50,010
+or street music.
+
+130
+00:05:50,020 --> 00:05:51,630
+The weakest class is siren.
+
+131
+00:05:51,640 --> 00:05:54,400
+Its precision is around 100%,
+
+132
+00:05:54,580 --> 00:05:57,770
+so when it says siren, it is right.
+
+133
+00:05:57,780 --> 00:06:00,850
+But recall is about 70%.
+
+134
+00:06:00,860 --> 00:06:03,650
+18 sirens were called dog barking,
+
+135
+00:06:03,660 --> 00:06:07,290
+and all 18 came from one quiet recording.
+
+136
+00:06:07,300 --> 00:06:11,283
+Without that recording, 53 of the 55 siren clips
+
+137
+00:06:11,293 --> 00:06:12,490
+are correct.
+
+138
+00:06:12,500 --> 00:06:14,283
+Finally, confidence.
+
+139
+00:06:14,293 --> 00:06:16,603
+If the top score is below 50,
+
+140
+00:06:16,613 --> 00:06:19,363
+the application says not sure instead of guessing.
+
+141
+00:06:19,373 --> 00:06:22,837
+On 80 sounds outside the 10 classes,
+
+142
+00:06:22,847 --> 00:06:25,323
+it refuses about 52%.
+
+143
+00:06:25,333 --> 00:06:28,243
+A higher threshold refuses more unknown sounds,
+
+144
+00:06:28,253 --> 00:06:30,143
+but also more real clips,
+
+145
+00:06:30,153 --> 00:06:31,983
+so it is a trade-off.
+
+146
+00:06:33,767 --> 00:06:36,137
+Now let me show you how it works.
+
+147
+00:06:36,147 --> 00:06:37,797
+It also works on a GitHub,
+
+148
+00:06:37,807 --> 00:06:40,357
+where I had to run it directly through Codespace.
+
+149
+00:06:40,367 --> 00:06:41,643
+This is the website.
+
+150
+00:06:41,653 --> 00:06:43,810
+This is everything that is going to show.
+
+151
+00:06:43,820 --> 00:06:46,460
+Now if we are taking this into consideration,
+
+152
+00:07:04,960 --> 00:07:06,910
+that's how it works, and also a spectrogram
+
+153
+00:07:06,920 --> 00:07:07,490
+is also here.
+
+154
+00:07:07,500 --> 00:07:10,810
+Now just to be safe, I have also run the same
+
+155
+00:07:10,820 --> 00:07:14,170
+thing on the VS Code, where it does not require
+
+156
+00:07:14,180 --> 00:07:15,050
+any internet.
+
+157
+00:07:15,060 --> 00:07:17,690
+Now if you are taking the microphone into consideration,
+
+158
+00:07:17,700 --> 00:07:20,480
+I'll just play it for you.
+
+159
+00:07:29,440 --> 00:07:31,360
+A finger snap.
+
+160
+00:07:40,867 --> 00:07:44,557
+So I had to do this because we cannot make all
+
+161
+00:07:44,567 --> 00:07:45,377
+these sounds here.
+
+162
+00:07:45,387 --> 00:07:49,837
+Now if I'm taking a dog barking sound,
+
+163
+00:07:49,847 --> 00:07:52,097
+I'll just take it for you right now.
+
+164
+00:07:52,107 --> 00:07:55,087
+So this is the dog barking sound.
+
+165
+00:08:03,727 --> 00:08:05,923
+So as it shows, this is the dog bark.
+
+166
+00:08:05,933 --> 00:08:08,057
+So we can also upload.
+
+167
+00:08:08,067 --> 00:08:09,537
+If I'm just uploading over here,
+
+168
+00:08:09,547 --> 00:08:11,023
+it will show an unsupported file.
+
+169
+00:08:11,033 --> 00:08:13,270
+So also it will show what kind of file that
+
+170
+00:08:13,280 --> 00:08:14,970
+I have uploaded, and it will also show what
+
+171
+00:08:14,980 --> 00:08:16,450
+kind of file it can take.
+
+172
+00:08:16,460 --> 00:08:18,667
+Now the second thing is the clapping sound.
+
+173
+00:08:21,207 --> 00:08:22,807
+See it.
+
+174
+00:08:24,267 --> 00:08:26,090
+And it also doesn't know what kind of sound
+
+175
+00:08:26,100 --> 00:08:27,730
+it is, but we know that that's clapping sound.
+
+176
+00:08:27,740 --> 00:08:29,390
+And if I upload it, it is showing correctly
+
+177
+00:08:29,400 --> 00:08:30,800
+that it is clapping sound.
+
+178
+00:08:34,740 --> 00:08:35,970
+Now see.
+
+179
+00:08:35,980 --> 00:08:38,910
+This is a siren sound, but it is also heard
+
+180
+00:08:38,920 --> 00:08:40,160
+as a dog bark.
+
+181
+00:08:54,000 --> 00:08:56,670
+So this file that I've uploaded is an unseen
+
+182
+00:08:56,680 --> 00:08:56,970
+file.
+
+183
+00:08:56,980 --> 00:08:57,990
+I haven't heard it.
+
+184
+00:08:58,000 --> 00:08:59,517
+It is showing that it's a dog bark,
+
+185
+00:08:59,527 --> 00:09:02,727
+it's a dog bark, which is running perfectly.
+
+186
+00:09:04,067 --> 00:09:05,683
+The limitations and the ethics.
+
+187
+00:09:05,707 --> 00:09:07,977
+The model knows only 10 city sounds and forces
+
+188
+00:09:07,987 --> 00:09:09,557
+anything else into one of them,
+
+189
+00:09:09,567 --> 00:09:11,217
+unless the confidence is low.
+
+190
+00:09:11,227 --> 00:09:13,317
+The classroom test is simulated.
+
+191
+00:09:13,327 --> 00:09:15,897
+The two live microphone rules,
+
+192
+00:09:15,907 --> 00:09:18,177
+people talking and a higher bar for children
+
+193
+00:09:18,187 --> 00:09:20,997
+playing, are thresholds I set by hand,
+
+194
+00:09:21,007 --> 00:09:23,717
+not tuned on recorded classrooms.
+
+195
+00:09:23,727 --> 00:09:25,637
+The confidence is a softmax score,
+
+196
+00:09:25,647 --> 00:09:27,377
+not a calibrated probability,
+
+197
+00:09:27,387 --> 00:09:29,997
+so the model can be sure and wrong.
+
+198
+00:09:30,007 --> 00:09:33,017
+As we saw, the training data is mostly outdoor
+
+199
+00:09:33,027 --> 00:09:34,977
+recordings from North America,
+
+200
+00:09:34,987 --> 00:09:37,940
+so it may do worse elsewhere.
+
+201
+00:09:37,950 --> 00:09:41,150
+And the final scores come from one test fold
+
+202
+00:09:41,160 --> 00:09:42,243
+and one training seed.
+
+203
+00:09:42,253 --> 00:09:45,303
+On ethics, a microphone can pick up speech.
+
+204
+00:09:45,313 --> 00:09:48,363
+This application processes only the clip it
+
+205
+00:09:48,373 --> 00:09:51,083
+is given, keeps nothing and runs offline.
+
+206
+00:09:51,093 --> 00:09:53,523
+It is not for safety use:
+
+207
+00:09:53,533 --> 00:09:57,143
+a missed siren or gunshot could delay help,
+
+208
+00:09:57,153 --> 00:09:59,143
+and the page says so.
+
+209
+00:09:59,153 --> 00:10:04,290
+It could also be misused to listen in on neighbours.
+
+210
+00:10:04,300 --> 00:10:08,077
+I used Claude to help write code and text,
+
+211
+00:10:08,087 --> 00:10:11,937
+and the AI use declaration in the report says
+
+212
+00:10:11,947 --> 00:10:14,867
+what it was used for.
+
+213
+00:10:16,720 --> 00:10:18,423
+The conclusion is, just to sum up:
+
+214
+00:10:18,433 --> 00:10:23,117
+a pre-trained transformer beats every CNN and
+
+215
+00:10:23,127 --> 00:10:27,597
+the classic baselines, with 90.4% on the test
+
+216
+00:10:27,607 --> 00:10:28,137
+fold.
+
+217
+00:10:28,147 --> 00:10:30,877
+The most useful thing I learned is that the
+
+218
+00:10:30,887 --> 00:10:33,077
+benchmark hid the deployment problem.
+
+219
+00:10:33,087 --> 00:10:36,697
+The same model lost about a quarter of its accuracy
+
+220
+00:10:36,707 --> 00:10:39,997
+in simulated classrooms, and training with room
+
+221
+00:10:40,007 --> 00:10:41,577
+effects recovered most of it.
+
+222
+00:10:41,587 --> 00:10:45,237
+And saying not sure is part of a good result,
+
+223
+00:10:45,247 --> 00:10:45,957
+not a failure.
+
+224
+00:10:45,967 --> 00:10:49,977
+Next, I would record and label real classroom
+
+225
+00:10:49,987 --> 00:10:53,117
+phone audio, run all 10 folds with several seeds
+
+226
+00:10:53,127 --> 00:10:54,237
+and calibrate the confidence.
+
+227
+00:10:54,247 --> 00:10:57,337
+The code, the notebook, the report are linked
+
+228
+00:10:57,347 --> 00:10:58,057
+in the description.
+
+229
+00:10:58,067 --> 00:11:01,073
+Thank you so much, have a nice day.
