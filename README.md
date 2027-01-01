@@ -8,6 +8,8 @@ Individual project for CMP020L016 Deep Learning Applications (MSc Data Science, 
 
 ![Sound Lab home page](docs/hero.png)
 
+Video (11 min): https://youtu.be/J5nj4Irj52M
+
 ## Quick start
 
 Python 3.13, macOS or Linux. These are the exact commands; they were run in a fresh clone.
